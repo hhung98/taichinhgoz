@@ -465,6 +465,7 @@ function setDefaultDate() {
     setDefaultDate();
     renderAll();
     switchTab('overview');
+    window.SoftUINav?.refreshLayout?.();
     fetchExchangeRate();
     setInterval(fetchExchangeRate, 1980000);
     registerSW();
@@ -529,7 +530,9 @@ async function handleGoogleLogin() {
 
 async function handleLogout() {
     try {
-        await signOut();
+        if (!window.__GOZ_DEMO__) {
+            await signOut();
+        }
         monthlyBudget = {};
         savingsGoals = [];
         showAuth();
@@ -544,6 +547,8 @@ function toggleAuthMode() {
     document.getElementById('nameField').style.display = isSignUpMode ? 'block' : 'none';
     document.getElementById('authSubmitBtn').innerHTML = `${iconMarkup(isSignUpMode ? 'user-plus' : 'key-round')} ${isSignUpMode ? 'Đăng ký' : 'Đăng nhập'}`;
     refreshIcons();
+    const sub = document.querySelector('.auth-subtitle');
+    if (sub) sub.textContent = isSignUpMode ? 'Tạo tài khoản để quản lý tài chính' : 'Đăng nhập để quản lý tài chính';
     document.getElementById('authToggleText').textContent = isSignUpMode ? 'Đã có tài khoản?' : 'Chưa có tài khoản?';
     document.getElementById('authToggleBtn').textContent = isSignUpMode ? 'Đăng nhập' : 'Đăng ký';
     document.getElementById('authError').textContent = '';
@@ -552,12 +557,15 @@ function toggleAuthMode() {
 // ===== Theme =====
 function applyTheme() {
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    document.querySelectorAll('.theme-toggle').forEach(btn => {
+    document.querySelectorAll('.theme-toggle:not(.softui-theme-toggle)').forEach(btn => {
         btn.innerHTML = iconMarkup(isDark ? 'moon' : 'sun');
+    });
+    document.querySelectorAll('.softui-theme-toggle').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(isDark));
     });
     refreshIcons();
     const meta = document.getElementById('metaThemeColor');
-    if (meta) meta.content = isDark ? '#08090d' : '#eef2f3';
+    if (meta) meta.content = isDark ? '#111110' : '#e1e5e2';
 }
 
 function toggleTheme() {
@@ -785,23 +793,39 @@ function getAllTimeTotals() {
 
 // ===== Summary (VND cards at top) =====
 function renderSummary() {
-    const r = exchangeRate || 18.5;
-    const u = usdRate || 25500;
+    const r = exchangeRate || 19.52;
+    const u = usdRate || 25960;
+    const cur = window.GozAssets?.getCurrency?.() || 'VND';
     const { incKRW, expKRW, balanceKRW, reserveSum, avgExp } = getAllTimeTotals();
-    const income = Math.round(incKRW * r);
-    const expense = Math.round(expKRW * r);
-    const balance = income - expense;
-    const rate = income > 0 ? Math.round(((income - expense) / income) * 100) : 0;
-    
-    animateVal('totalBalance', fmtVND(balance));
-    animateVal('totalIncome', fmtVND(income));
-    animateVal('totalExpense', fmtVND(expense));
+    const incomeVND = Math.round(incKRW * r);
+    const expenseVND = Math.round(expKRW * r);
+    const portfolioNetVND = window.GozAssets?.getPortfolio?.()?.totalNetVND;
+    const balanceVND = (typeof portfolioNetVND === 'number' && portfolioNetVND > 0) ? portfolioNetVND : (incomeVND - expenseVND);
+    const reserveVND = Math.round(reserveSum * r);
+    const rate = incomeVND > 0 ? Math.round(((incomeVND - expenseVND) / incomeVND) * 100) : 0;
+
+    const fmtByCur = (vnd, target) => {
+        if (target === 'KRW') return fmtKRW(Math.round(vnd / r));
+        if (target === 'USD') {
+            const usd = vnd / u;
+            return (usd < 0 ? '-' : '') + '$' + fmtFull(Math.round(Math.abs(usd)));
+        }
+        return fmtVND(Math.round(vnd));
+    };
+    const subPairHTML = (vnd) => {
+        const others = ['VND', 'KRW', 'USD'].filter(c => c !== cur);
+        return `≈ ${fmtByCur(vnd, others[0])}<br><span class="sub-currency">≈ ${fmtByCur(vnd, others[1])}</span>`;
+    };
+
+    animateVal('totalBalance', fmtByCur(balanceVND, cur));
+    animateVal('totalIncome', fmtByCur(incomeVND, cur));
+    animateVal('totalExpense', fmtByCur(expenseVND, cur));
     animateVal('savingsRate', Math.max(0, rate) + '%');
-    
-    // Update Reserve/Emergency Fund Card with animation
+
+    // Update Reserve/Emergency Fund Card in selected currency
     const resTotal = document.getElementById('reserveTotal');
     const survMonths = document.getElementById('survivalMonths');
-    if (resTotal) resTotal.textContent = fmtKRW(reserveSum);
+    if (resTotal) animateVal('reserveTotal', fmtByCur(reserveVND, cur));
     if (survMonths) {
         const months = avgExp > 0 ? (reserveSum / avgExp).toFixed(1) : '--';
         survMonths.textContent = avgExp > 0 ? `An toàn: ${months} tháng` : 'An toàn: -- tháng';
@@ -810,12 +834,13 @@ function renderSummary() {
     const balKRW = document.getElementById('balanceKRW');
     const incKRWEl = document.getElementById('incomeKRW');
     const expKRWEl = document.getElementById('expenseKRW');
-    if (balKRW) balKRW.innerHTML = '≈ ' + fmtKRW(balanceKRW) + '<br><span class="sub-currency">≈ $' + fmtFull(Math.round(balanceKRW * r / u)) + '</span>';
-    if (incKRWEl) incKRWEl.innerHTML = '≈ ' + fmtKRW(incKRW) + '<br><span class="sub-currency">≈ $' + fmtFull(Math.round(incKRW * r / u)) + '</span>';
-    if (expKRWEl) expKRWEl.innerHTML = '≈ ' + fmtKRW(expKRW) + '<br><span class="sub-currency">≈ $' + fmtFull(Math.round(expKRW * r / u)) + '</span>';
+    if (balKRW) balKRW.innerHTML = subPairHTML(balanceVND);
+    if (incKRWEl) incKRWEl.innerHTML = subPairHTML(incomeVND);
+    if (expKRWEl) expKRWEl.innerHTML = subPairHTML(expenseVND);
+
     const sl = document.getElementById('savingsLabel');
     if (rate >= 50) sl.textContent = 'Xuất sắc'; else if (rate >= 30) sl.textContent = 'Tốt';
-    else if (rate >= 10) sl.textContent = 'Cần cải thiện'; else if (income > 0) sl.textContent = 'Rất ít';
+    else if (rate >= 10) sl.textContent = 'Cần cải thiện'; else if (incomeVND > 0) sl.textContent = 'Rất ít';
     else sl.textContent = '--';
 }
 
@@ -1062,7 +1087,12 @@ async function addSavingsGoal() {
     }
 
     try {
-        const goal = await saveGoal(name, amountKRW, months);
+        let goal;
+        if (window.__GOZ_DEMO__) {
+            goal = { id: 'demo-' + Date.now(), name, target_amount: amountKRW, months };
+        } else {
+            goal = await saveGoal(name, amountKRW, months);
+        }
         goal.currency = currency;
         goal.amountVND = amountVND;
         goal.amountKRW = amountKRW;
@@ -1082,7 +1112,9 @@ async function addSavingsGoal() {
 
 async function deleteSavingsGoal(id) {
     try {
-        await deleteGoalFromDB(id);
+        if (!window.__GOZ_DEMO__) {
+            await deleteGoalFromDB(id);
+        }
         removeGoalMeta(id);
         savingsGoals = savingsGoals.filter(g => g.id !== id);
         renderSavingsGoals();
@@ -1295,6 +1327,7 @@ function updateTableFooter() {
 
 function debounceSaveBudget(year, month, income, expense) {
     clearTimeout(saveTimeout);
+    if (window.__GOZ_DEMO__) return;
     saveTimeout = setTimeout(async () => {
         try {
             await saveBudget(year, month, income, expense);
@@ -2059,31 +2092,60 @@ async function checkPWAUpdateManual() {
 }
 
 
-// ===== Tab Navigation =====
+// ===== Tab Navigation (60 FPS Render Cache + GPU Waterfall) =====
 let activeTab = 'overview';
+const _renderedTabs = new Set();
+let _activeWaterfallAnims = [];
+
+window.invalidateTabCache = function(tabId) {
+    if (tabId) _renderedTabs.delete(tabId);
+    else _renderedTabs.clear();
+};
+
+function animateTabWaterfallGPU(pane) {
+    if (!pane || typeof pane.animate !== 'function') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    // Cancel any in-flight animations immediately for zero-stutter rapid tab switching
+    for (const anim of _activeWaterfallAnims) anim.cancel();
+    _activeWaterfallAnims = [];
+
+    // Single smooth compositor-only crossfade on the pane (zero vertical jump/jank)
+    const anim = pane.animate(
+        [
+            { opacity: 0 },
+            { opacity: 1 }
+        ],
+        {
+            duration: 160,
+            easing: 'cubic-bezier(0.22, 0.8, 0.2, 1)',
+            fill: 'none'
+        }
+    );
+    _activeWaterfallAnims.push(anim);
+    anim.finished.then(() => {
+        const i = _activeWaterfallAnims.indexOf(anim);
+        if (i >= 0) _activeWaterfallAnims.splice(i, 1);
+    }, () => {});
+}
 
 function switchTab(tabId) {
     if (activeTab === tabId && document.getElementById('tab-' + tabId)?.classList.contains('active')) {
         return;
     }
     activeTab = tabId;
-    
-    // Hide all tab panes and show the selected one
+
+    // Hide all tab panes and show the selected one (0ms DOM toggle)
     document.querySelectorAll('.tab-pane').forEach(pane => {
         pane.classList.remove('active');
     });
-    
+
     const selectedPane = document.getElementById('tab-' + tabId);
     if (selectedPane) {
         selectedPane.classList.add('active');
-
-        // Assign waterfall stagger indexes to direct children for cascade effect
-        let wi = 0;
-        for (const child of selectedPane.children) {
-            child.style.setProperty('--wi', wi++);
-        }
+        animateTabWaterfallGPU(selectedPane);
     }
-    
+
     // Update desktop header tabs active state
     document.querySelectorAll('.header-tab-btn').forEach(btn => {
         btn.classList.remove('active');
@@ -2092,7 +2154,7 @@ function switchTab(tabId) {
     if (headerBtn) {
         headerBtn.classList.add('active');
     }
-    
+
     // Update mobile bottom navigation active state
     document.querySelectorAll('.mobile-bottom-nav a').forEach(link => {
         link.classList.remove('active');
@@ -2101,17 +2163,29 @@ function switchTab(tabId) {
     if (mobileBtn) {
         mobileBtn.classList.add('active');
     }
-    
-    // Defer chart rendering to next animation frame so tab switch paints instantly
-    requestAnimationFrame(() => {
-        if (tabId === 'overview') {
-            renderBudgetOverviewChart();
-            renderPieCharts();
-        } else if (tabId === 'exchange') {
-            renderExchangeRateChart();
-        }
-        refreshIcons();
-    });
+
+    // Sync Soft UI Liquid Dock
+    window.SoftUINav?.syncTab?.(tabId);
+
+    // Lazy-mount charts only once per tab (unless cache invalidated by data/theme change)
+    if (!_renderedTabs.has(tabId)) {
+        _renderedTabs.add(tabId);
+        requestAnimationFrame(() => {
+            if (tabId === 'overview') {
+                renderBudgetOverviewChart();
+                renderPieCharts();
+            } else if (tabId === 'assets') {
+                window.GozAssets?.render?.({ animateOdometer: true });
+            } else if (tabId === 'exchange') {
+                renderExchangeRateChart();
+            }
+            refreshIcons();
+        });
+    } else if (selectedPane) {
+        requestAnimationFrame(() => {
+            window.GozOdometer?.rollTabCounters?.(selectedPane);
+        });
+    }
 }
 
 // ===== Exchange Rate History Chart (Multi-Currency: KRW, USD & USD/KRW) =====
@@ -2555,5 +2629,50 @@ window.showRateTooltip = function(event, date, rate) { };
 window.hideRateTooltip = function() { };
 
 
-// Init
-init();
+// Init (with optional ?demo=1 preview mode for instant UI showcase)
+if (new URLSearchParams(window.location.search).get('demo') === '1') {
+    window.__GOZ_DEMO__ = true;
+    applyTheme();
+    document.getElementById('authOverlay').style.display = 'none';
+    const pinOverlay = document.getElementById('pinOverlay');
+    if (pinOverlay) pinOverlay.classList.add('hidden');
+    document.getElementById('loadingOverlay').style.display = 'none';
+    document.getElementById('appWrapper').style.display = 'block';
+    const userEl = document.getElementById('userName');
+    if (userEl) userEl.textContent = 'Văn Hưng';
+    monthlyBudget = getDemoBudgetData(budgetYear);
+    savingsGoals = [
+        { id: 'demo-1', name: 'Quỹ du học & Laptop mới', amountKRW: 2500000, amountVND: Math.round(2500000 * 19.52), currency: 'KRW', months: 8 },
+        { id: 'demo-2', name: 'Quỹ dự phòng 6 tháng', amountKRW: 6000000, amountVND: Math.round(6000000 * 19.52), currency: 'KRW', months: 12 },
+    ];
+    exchangeRate = 19.52;
+    usdRate = 25960;
+    const now = new Date();
+    const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+    const formatted = `${days[now.getDay()]}, ${now.getDate()} tháng ${now.getMonth() + 1}, ${now.getFullYear()}`;
+    const d1 = document.getElementById('currentDateDesktop');
+    const d2 = document.getElementById('currentDate');
+    if (d1) d1.textContent = formatted;
+    if (d2) d2.textContent = formatted;
+    const exVal = document.getElementById('exchangeRateValue');
+    const exSub = document.getElementById('exchangeSubtext');
+    const exSt = document.getElementById('exchangeStatus');
+    const usdVal = document.getElementById('usdRateValue');
+    const usdSub = document.getElementById('usdSubtext');
+    if (exVal) exVal.textContent = '19.52 ₫';
+    if (exSub) exSub.textContent = '1 KRW = 19.52 VND';
+    if (exSt) exSt.innerHTML = '<span class="pulse-dot"></span> Realtime';
+    if (usdVal) usdVal.textContent = '25.960 ₫';
+    if (usdSub) usdSub.textContent = '1 USD = 25.960 VND';
+    renderAll();
+    logAndRenderExchangeHistory(exchangeRate, usdRate, usdRate / exchangeRate);
+    switchTab('overview');
+    window.SoftUINav?.refreshLayout?.();
+    requestAnimationFrame(() => {
+        window.GozAssets?.render?.({ animateOdometer: false });
+        window.GozOdometer?.rollOverviewKPIs?.();
+    });
+    refreshIcons();
+} else {
+    init();
+}

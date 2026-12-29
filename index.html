@@ -21,7 +21,7 @@
     <meta http-equiv="Expires" content="0">
     <script>
         (function() {
-            const CURRENT_VER = 'v56';
+            const CURRENT_VER = 'v58';
             if (localStorage.getItem('goz_app_ver') !== CURRENT_VER) {
                 localStorage.setItem('goz_app_ver', CURRENT_VER);
                 if ('caches' in window) {
@@ -35,7 +35,18 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=56">
+    <link rel="stylesheet" href="style.css?v=57">
+    <link rel="stylesheet" href="softui/css/icons.css?v=57">
+    <link rel="stylesheet" href="softui/css/theme.css?v=57">
+    <link rel="stylesheet" href="softui/css/styles.css?v=57">
+    <link rel="stylesheet" href="softui/css/app.css?v=57">
+    <link rel="stylesheet" href="softui/css/selects.css?v=57">
+    <link rel="stylesheet" href="softui/css/motion.css?v=57">
+    <link rel="stylesheet" href="softui/css/softui-goz.css?v=57">
+    <script src="softui/js/softui-nav.js?v=58"></script>
+    <script src="softui/js/selects.js?v=58" defer></script>
+    <script src="softui/js/motion.js?v=58" defer></script>
+    <script src="softui/js/assets-realtime.js?v=58" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebApplication","name":"Dashboard Tài Chính","description":"Ứng dụng quản lý thu nhập và chi tiêu cá nhân thông minh","applicationCategory":"FinanceApplication"}
@@ -75,6 +86,12 @@
     <!-- AUTH OVERLAY -->
     <div class="auth-overlay" id="authOverlay">
         <div class="auth-card">
+            <button class="theme-toggle softui-theme-toggle auth-softui-theme" type="button" aria-label="Đổi giao diện sáng tối" aria-pressed="false" title="Đổi giao diện sáng tối">
+                <span class="theme-icon-frame" aria-hidden="true">
+                    <img class="theme-icon theme-icon-sun" src="softui/images/icons/sun.svg" alt="">
+                    <img class="theme-icon theme-icon-moon" src="softui/images/icons/moon.svg" alt="">
+                </span>
+            </button>
             <div class="auth-header">
                 <h2 class="auth-logo"><i class="icon-svg" data-lucide="wallet"></i> Duhoc Mate Finance</h2>
                 <p class="auth-subtitle">Đăng nhập để quản lý tài chính</p>
@@ -123,59 +140,162 @@
         <p>Đang tải...</p>
     </div>
 
-    <div class="app-wrapper" id="appWrapper" style="display:none">
-        <!-- HEADER -->
-        <header class="header" role="banner">
-            <div class="header-content">
-                <div class="header-top-bar">
-                    <div class="header-left">
-                        <div class="brand-mark" aria-hidden="true">
-                            <img src="logo.png" alt="Duhoc Mate Finance Logo" class="brand-logo-img">
-                        </div>
-                        <div>
-                            <h1 class="logo">Duhoc Mate Finance</h1>
-                            <p class="subtitle">Dashboard</p>
-                        </div>
+    <div class="app-wrapper dashboard-shell" id="appWrapper" style="display:none">
+        <!-- SOFT UI LIQUID SVG DOCK -->
+        <div class="dock-position">
+            <nav class="dock" aria-label="Điều hướng chính">
+                <svg class="dock-outline" viewBox="0 0 134 720" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="dock-edge" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0"/><stop offset="1"/>
+                        </linearGradient>
+                        <linearGradient id="dock-face" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0"/><stop offset="1"/>
+                        </linearGradient>
+                        <path id="dock-contour" d="M48.5 5A45.5 45.5 0 0 1 94 50.5V504.12509780913655A32 32 0 0 1 71.9047619047619 534.5536319770846A52 52 0 0 0 71.9047619047619 633.4463680229154A32 32 0 0 1 94 663.8749021908634V669.5A45.5 45.5 0 0 1 3 669.5V50.5A45.5 45.5 0 0 1 48.5 5Z"/>
+                    </defs>
+                    <use id="dock-fill" href="#dock-contour"/>
+                    <use href="#dock-contour" stroke="url(#dock-edge)" stroke-width="2.8"/>
+                </svg>
+                <span class="active-indicator" aria-hidden="true"></span>
+                <div class="dock-tabs" role="tablist" aria-label="Khu vực làm việc" aria-orientation="vertical">
+                    <div class="nav-stack">
+                        <button class="nav-button" id="h-nav-overview" type="button" role="tab" aria-label="Tổng quan" aria-selected="true" aria-controls="workspace" tabindex="0" data-view="overview" data-page-title="Tổng quan" title="Tổng quan">
+                            <img class="ui-icon" src="softui/images/icons/nav-home.svg" alt="">
+                        </button>
+                        <button class="nav-button" id="h-nav-assets" type="button" role="tab" aria-label="Quản lí tài sản" aria-selected="false" aria-controls="workspace" tabindex="-1" data-view="assets" data-page-title="Quản lí tài sản" title="Quản lí tài sản & Đầu tư">
+                            <img class="ui-icon" src="softui/images/icons/wallet.svg" alt="">
+                        </button>
+                        <button class="nav-button" id="h-nav-budget" type="button" role="tab" aria-label="Ngân sách 12T" aria-selected="false" aria-controls="workspace" tabindex="-1" data-view="budget" data-page-title="Ngân sách 12T" title="Ngân sách 12T">
+                            <img class="ui-icon" src="softui/images/icons/layers.svg" alt="">
+                        </button>
+                        <button class="nav-button" id="h-nav-exchange" type="button" role="tab" aria-label="Tỷ giá" aria-selected="false" aria-controls="workspace" tabindex="-1" data-view="exchange" data-page-title="Tỷ giá" title="Tỷ giá">
+                            <img class="ui-icon" src="softui/images/icons/chart.svg" alt="">
+                        </button>
                     </div>
-                    
-                    <!-- TOP NAV TABS FOR DESKTOP -->
-                    <nav class="desktop-header-tabs" aria-label="Điều hướng chính">
-                        <button class="header-tab-btn active" onclick="switchTab('overview')" id="h-nav-overview">
-                            <i class="icon-svg" data-lucide="layout-dashboard"></i> <span>Tổng quan</span>
-                        </button>
-                        <button class="header-tab-btn" onclick="switchTab('budget')" id="h-nav-budget">
-                            <i class="icon-svg" data-lucide="calendar-range"></i> <span>Ngân sách 12T</span>
-                        </button>
-                        <button class="header-tab-btn" onclick="switchTab('exchange')" id="h-nav-exchange">
-                            <i class="icon-svg" data-lucide="trending-up"></i> <span>Tỷ giá</span>
-                        </button>
-                        <button class="header-tab-btn" onclick="switchTab('settings')" id="h-nav-settings">
-                            <i class="icon-svg" data-lucide="settings"></i> <span>Cài đặt</span>
-                        </button>
-                    </nav>
-
-                    <div class="header-right header-actions">
-                        <button class="theme-toggle icon-btn" onclick="toggleTheme()" title="Dark/Light Mode"
-                            aria-label="Chuyển theme"><i class="icon-svg" data-lucide="moon"></i></button>
-                        <div class="date-badge desktop-date-badge"><i class="icon-svg" data-lucide="calendar-days"></i><span id="currentDateDesktop"></span></div>
-                        <div class="user-badge" id="userBadge" onclick="switchTab('settings')" style="cursor: pointer;" title="Xem cài đặt tài khoản">
-                            <span class="user-avatar" id="userAvatar" aria-hidden="true"><i class="icon-svg" data-lucide="user-round"></i></span>
-                            <div class="user-info-column">
-                                <span class="user-name" id="userName"></span>
-                            </div>
-                        </div>
-                    </div>
+                    <button class="nav-button profile-button" id="h-nav-settings" type="button" role="tab" aria-label="Cài đặt" aria-selected="false" aria-controls="workspace" tabindex="-1" data-view="settings" data-page-title="Cài đặt" title="Cài đặt & Bảo mật">
+                        <img class="ui-icon" src="softui/images/icons/nav-settings.svg" alt="">
+                    </button>
                 </div>
+                <button class="theme-toggle softui-theme-toggle" id="theme-toggle" type="button" aria-label="Đổi giao diện sáng tối" aria-pressed="false" title="Đổi giao diện sáng tối">
+                    <span class="theme-icon-frame" aria-hidden="true">
+                        <img class="theme-icon theme-icon-sun" src="softui/images/icons/sun.svg" alt="">
+                        <img class="theme-icon theme-icon-moon" src="softui/images/icons/moon.svg" alt="">
+                    </span>
+                </button>
+            </nav>
+        </div>
 
-                <div class="date-badge-row">
-                    <div class="date-badge mobile-date-badge"><i class="icon-svg" data-lucide="calendar-days"></i><span id="currentDate"></span></div>
+        <!-- SOFT UI GLASS PANEL WORKSPACE -->
+        <div class="glass-panel" id="workspace" role="tabpanel" aria-labelledby="page-title" data-view="overview">
+            <div class="panel-surface" aria-hidden="true"></div>
+            <svg class="panel-outline" aria-hidden="true" fill="none">
+                <defs>
+                    <linearGradient id="panel-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0"/><stop offset=".52"/><stop offset="1"/>
+                    </linearGradient>
+                    <path id="panel-base-contour"/>
+                    <path id="panel-contour"/>
+                    <clipPath id="panel-clip" clipPathUnits="userSpaceOnUse"><use href="#panel-base-contour" transform="translate(24 0)"/></clipPath>
+                </defs>
+                <use class="panel-lobe-fill" href="#panel-liquid-edge"/>
+                <g stroke="url(#panel-edge)" stroke-width="1.5" stroke-linecap="round">
+                    <use href="#panel-contour"/>
+                    <path id="panel-liquid-edge"/>
+                </g>
+            </svg>
+
+            <h1 class="page-title" id="page-title" tabindex="-1">
+                <img class="ui-icon" id="page-title-icon" src="softui/images/icons/grid.svg" alt="">
+                <span id="page-title-text">Tổng quan</span>
+            </h1>
+
+            <div class="softui-header-meta">
+                <div class="date-badge desktop-date-badge"><i class="icon-svg" data-lucide="calendar-days"></i><span id="currentDateDesktop"></span></div>
+                <span id="currentDate" class="visually-hidden"></span>
+            </div>
+
+            <div class="account-menu" id="account-menu">
+                <button class="account-toggle" id="account-toggle" type="button" aria-label="Menu tài khoản" aria-haspopup="menu" aria-expanded="false" aria-controls="account-dropdown">
+                    <span class="account-avatar" id="userAvatar" aria-hidden="true"><img src="logo.png" alt="" width="36" height="36"></span>
+                    <span class="account-copy">
+                        <span class="account-greeting">Duhoc Mate</span>
+                        <span class="account-name" id="userName">Tài khoản</span>
+                    </span>
+                    <span class="account-chevron" aria-hidden="true"><img class="ui-icon" src="softui/images/icons/chevron-down.svg" alt=""></span>
+                </button>
+                <div class="account-dropdown glass-popover" id="account-dropdown" role="menu" aria-label="Tùy chọn tài khoản" hidden>
+                    <button class="account-action" id="softui-open-settings" type="button" role="menuitem"><img class="ui-icon" src="softui/images/icons/settings.svg" alt=""><span>Cài đặt & Bảo mật</span></button>
+                    <button class="account-action account-logout" id="softui-logout-btn" type="button" role="menuitem"><img class="ui-icon" src="softui/images/icons/logout.svg" alt=""><span>Đăng xuất</span></button>
                 </div>
             </div>
-        </header>
 
+            <button class="icon-btn mobile-submenu-toggle" id="mobile-submenu-toggle" type="button" aria-label="Menu mục con" aria-expanded="false" aria-controls="sub-menu">
+                <img class="ui-icon submenu-open-icon" src="softui/images/icons/menu.svg" alt="">
+                <img class="ui-icon submenu-close-icon" src="softui/images/icons/close.svg" alt="">
+            </button>
+
+            <nav class="sub-menu" id="sub-menu" aria-label="Menu mục con">
+                <svg class="sub-menu-outline" aria-hidden="true" fill="none">
+                    <defs>
+                        <linearGradient id="sub-menu-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0"/><stop offset=".56"/><stop offset="1"/>
+                        </linearGradient>
+                        <filter id="sub-menu-inset" x="-5%" y="-3%" width="110%" height="106%" color-interpolation-filters="sRGB">
+                            <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="soft-edge"/>
+                            <feOffset in="soft-edge" dx="4" dy="5" result="shade-offset"/>
+                            <feComposite in="SourceAlpha" in2="shade-offset" operator="out" result="shade-mask"/>
+                            <feFlood class="sub-menu-inset-shade" result="shade"/>
+                            <feComposite in="shade" in2="shade-mask" operator="in" result="inner-shade"/>
+                            <feOffset in="soft-edge" dx="-3" dy="-4" result="light-offset"/>
+                            <feComposite in="SourceAlpha" in2="light-offset" operator="out" result="light-mask"/>
+                            <feFlood class="sub-menu-inset-light" result="light"/>
+                            <feComposite in="light" in2="light-mask" operator="in" result="inner-light"/>
+                            <feMerge>
+                                <feMergeNode in="SourceGraphic"/>
+                                <feMergeNode in="inner-shade"/>
+                                <feMergeNode in="inner-light"/>
+                            </feMerge>
+                        </filter>
+                        <path id="sub-menu-static-edge"/>
+                    </defs>
+                    <g class="sub-menu-well" filter="url(#sub-menu-inset)">
+                        <use href="#sub-menu-static-edge"/>
+                        <use class="sub-menu-lobe-fill" href="#sub-menu-liquid-edge"/>
+                    </g>
+                    <g stroke="url(#sub-menu-edge)" stroke-width="1.35" stroke-linecap="round">
+                        <use href="#sub-menu-static-edge"/>
+                        <path id="sub-menu-liquid-edge"/>
+                    </g>
+                </svg>
+                <div class="sub-menu-content">
+                    <div class="softui-brand-pill">
+                        <img src="logo.png" alt="Goz PRO">
+                        <div>
+                            <strong>goz PRO</strong>
+                            <span>Tài chính cá nhân</span>
+                        </div>
+                    </div>
+                    <div class="sub-menu-items" id="sub-menu-items"></div>
+                </div>
+            </nav>
+
+            <section class="page-content" id="page-content" aria-label="Nội dung chính">
         <main class="main-content" role="main">
             <!-- TAB 1: TỔNG QUAN -->
             <div id="tab-overview" class="tab-pane active animate-tab-content">
+                <!-- CURRENCY SWITCHER BAR -->
+                <div class="global-currency-bar" aria-label="Đơn vị hiển thị">
+                    <div class="currency-pill-group" role="group" aria-label="Chọn đơn vị tiền tệ">
+                        <button type="button" class="currency-pill-btn active" data-currency-choice="VND" onclick="window.GozAssets?.setCurrency('VND')" aria-pressed="true">VND</button>
+                        <button type="button" class="currency-pill-btn" data-currency-choice="KRW" onclick="window.GozAssets?.setCurrency('KRW')" aria-pressed="false">KRW</button>
+                        <button type="button" class="currency-pill-btn" data-currency-choice="USD" onclick="window.GozAssets?.setCurrency('USD')" aria-pressed="false">USD</button>
+                    </div>
+                    <button type="button" class="action-btn overview-assets-shortcut" onclick="switchTab('assets')">
+                        <i class="icon-svg" data-lucide="wallet"></i> <span>Quản lí tài sản</span>
+                    </button>
+                </div>
+
                 <!-- EXCHANGE RATE BAR -->
                 <section class="exchange-shell" aria-label="Tỷ giá hối đoái">
                     <div class="exchange-rates">
@@ -346,6 +466,99 @@
                 </section>
             </div>
 
+            <!-- TAB 1.5: QUẢN LÍ TÀI SẢN (REALTIME BINANCE) -->
+            <div id="tab-assets" class="tab-pane animate-tab-content">
+                <section class="panel assets-hero-panel" aria-label="Tổng danh mục đầu tư và tiền mặt">
+                    <div class="assets-hero-top">
+                        <div class="assets-hero-left">
+                            <div class="assets-hero-kicker-row">
+                                <span class="assets-hero-kicker">TỔNG DANH MỤC ĐẦU TƯ & TIỀN MẶT</span>
+                                <span class="assets-count-badge" id="assetsCountBadge">10 Mục tài sản</span>
+                                <span class="exchange-status live assets-live-pill" id="assetsLiveBadge"><span class="pulse-dot"></span> Binance Live</span>
+                            </div>
+                            <div class="assets-grand-total" id="assetsGrandTotal">0 ₫</div>
+                            <div class="assets-grand-sub" id="assetsGrandSub">≈ 0 ₩ · ≈ $0</div>
+                            <div class="assets-hero-pnl pos" id="assetsTotalPnl">↗ Lợi nhuận đầu tư: <strong>0%</strong></div>
+                        </div>
+                        <div class="currency-pill-group" role="group" aria-label="Đơn vị hiển thị danh mục">
+                            <button type="button" class="currency-pill-btn active" data-currency-choice="VND" onclick="window.GozAssets?.setCurrency('VND')" aria-pressed="true">VND</button>
+                            <button type="button" class="currency-pill-btn" data-currency-choice="KRW" onclick="window.GozAssets?.setCurrency('KRW')" aria-pressed="false">KRW</button>
+                            <button type="button" class="currency-pill-btn" data-currency-choice="USD" onclick="window.GozAssets?.setCurrency('USD')" aria-pressed="false">USD</button>
+                        </div>
+                    </div>
+
+                    <div class="assets-allocation-bar" id="assetsAllocationBar" role="img" aria-label="Phân bổ tỷ trọng danh mục"></div>
+
+                    <div class="assets-category-grid">
+                        <article class="asset-cat-card" onclick="window.GozAssets?.setFilter('cash')">
+                            <div class="asset-cat-head">
+                                <span class="asset-cat-label"><i class="asset-dot" style="background:#4f86f7"></i> Tiền mặt</span>
+                                <span class="asset-cat-pct" id="assetCatPct-cash">0%</span>
+                            </div>
+                            <div class="asset-cat-val" id="assetCatVal-cash">0 ₫</div>
+                            <div class="asset-cat-track"><span id="assetCatBar-cash" style="background:#4f86f7;width:0%"></span></div>
+                            <div class="asset-cat-sub" id="assetCatSub-cash">An toàn & Sẵn sàng</div>
+                        </article>
+                        <article class="asset-cat-card" onclick="window.GozAssets?.setFilter('crypto')">
+                            <div class="asset-cat-head">
+                                <span class="asset-cat-label"><i class="asset-dot" style="background:#f59e0b"></i> Crypto</span>
+                                <span class="asset-cat-pct" id="assetCatPct-crypto">0%</span>
+                            </div>
+                            <div class="asset-cat-val" id="assetCatVal-crypto">0 ₫</div>
+                            <div class="asset-cat-track"><span id="assetCatBar-crypto" style="background:#f59e0b;width:0%"></span></div>
+                            <div class="asset-cat-sub" id="assetCatSub-crypto">--</div>
+                        </article>
+                        <article class="asset-cat-card" onclick="window.GozAssets?.setFilter('stock')">
+                            <div class="asset-cat-head">
+                                <span class="asset-cat-label"><i class="asset-dot" style="background:#10b981"></i> Cổ phiếu VN</span>
+                                <span class="asset-cat-pct" id="assetCatPct-stock">0%</span>
+                            </div>
+                            <div class="asset-cat-val" id="assetCatVal-stock">0 ₫</div>
+                            <div class="asset-cat-track"><span id="assetCatBar-stock" style="background:#10b981;width:0%"></span></div>
+                            <div class="asset-cat-sub" id="assetCatSub-stock">--</div>
+                        </article>
+                        <article class="asset-cat-card" onclick="window.GozAssets?.setFilter('gold')">
+                            <div class="asset-cat-head">
+                                <span class="asset-cat-label"><i class="asset-dot" style="background:#eab308"></i> Vàng</span>
+                                <span class="asset-cat-pct" id="assetCatPct-gold">0%</span>
+                            </div>
+                            <div class="asset-cat-val" id="assetCatVal-gold">0 ₫</div>
+                            <div class="asset-cat-track"><span id="assetCatBar-gold" style="background:#eab308;width:0%"></span></div>
+                            <div class="asset-cat-sub" id="assetCatSub-gold">--</div>
+                        </article>
+                    </div>
+                </section>
+
+                <div class="assets-toolbar">
+                    <div class="assets-search-box">
+                        <input type="search" id="assetsSearchInput" placeholder="Tìm tài sản (BTC, FPT, SJC, Tiền mặt...)" oninput="window.GozAssets?.setSearch(this.value)" aria-label="Tìm kiếm tài sản">
+                    </div>
+                    <div class="assets-toolbar-right">
+                        <select id="assetsSortSelect" aria-label="Sắp xếp tài sản" onchange="window.GozAssets?.setSort(this.value)">
+                            <option value="value-desc">Giá trị: Cao → Thấp</option>
+                            <option value="value-asc">Giá trị: Thấp → Cao</option>
+                            <option value="pnl-desc">Lời / Lỗ: Cao → Thấp</option>
+                            <option value="name-asc">Tên: A → Z</option>
+                        </select>
+                        <button type="button" class="action-btn" id="btnRefreshAssetsPrice" onclick="window.GozAssets?.refreshPrices()" title="Cập nhật giá trực tiếp từ Binance">
+                            <i class="icon-svg" data-lucide="refresh-cw"></i> <span>Cập nhật giá</span>
+                        </button>
+                        <button type="button" class="goal-add-btn" onclick="window.GozAssets?.openModal()">+ Thêm tài sản</button>
+                    </div>
+                </div>
+
+                <div class="assets-filter-chips" role="group" aria-label="Lọc theo nhóm tài sản">
+                    <button type="button" class="asset-chip active" data-asset-filter="all" onclick="window.GozAssets?.setFilter('all')">Tất cả <span class="chip-count" id="assetChipCount-all">0</span></button>
+                    <button type="button" class="asset-chip" data-asset-filter="crypto" onclick="window.GozAssets?.setFilter('crypto')">Crypto Coin <span class="chip-count" id="assetChipCount-crypto">0</span></button>
+                    <button type="button" class="asset-chip" data-asset-filter="stock" onclick="window.GozAssets?.setFilter('stock')">Cổ Phiếu VN <span class="chip-count" id="assetChipCount-stock">0</span></button>
+                    <button type="button" class="asset-chip" data-asset-filter="gold" onclick="window.GozAssets?.setFilter('gold')">Vàng (Gold) <span class="chip-count" id="assetChipCount-gold">0</span></button>
+                    <button type="button" class="asset-chip" data-asset-filter="cash" onclick="window.GozAssets?.setFilter('cash')">Tiền Mặt <span class="chip-count" id="assetChipCount-cash">0</span></button>
+                    <button type="button" class="asset-chip" data-asset-filter="debt" onclick="window.GozAssets?.setFilter('debt')">Vay & Nợ <span class="chip-count" id="assetChipCount-debt">0</span></button>
+                </div>
+
+                <div id="assetsGroupsList" class="assets-groups-list"></div>
+            </div>
+
             <!-- TAB 2: LỊCH SỬ TỶ GIÁ -->
             <div id="tab-exchange" class="tab-pane animate-tab-content">
                 <section class="panel exchange-chart-panel" aria-label="Lịch sử tỷ giá">
@@ -500,13 +713,30 @@
                             </div>
                         </div>
 
+                        <!-- appearance & accent card -->
+                        <div class="settings-card appearance-card">
+                            <div class="settings-card-body">
+                                <div class="settings-option">
+                                    <div class="settings-option-text">
+                                        <h4>Màu nhấn Soft UI</h4>
+                                        <p>Chọn tông màu chủ đạo cho thanh điều hướng Dock và các nút hành động.</p>
+                                    </div>
+                                    <div class="settings-option-control softui-accent-picker">
+                                        <button type="button" class="softui-accent-btn" data-accent-choice="Iridescent" onclick="setSoftUIAccent('Iridescent')" aria-pressed="true">Xanh Slate</button>
+                                        <button type="button" class="softui-accent-btn" data-accent-choice="Cyan" onclick="setSoftUIAccent('Cyan')" aria-pressed="false">Ngọc Cyan</button>
+                                        <button type="button" class="softui-accent-btn" data-accent-choice="Violet" onclick="setSoftUIAccent('Violet')" aria-pressed="false">Tím Violet</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- PWA update card -->
                         <div class="settings-card update-card">
                             <div class="settings-card-body">
                                 <div class="settings-option">
                                     <div class="settings-option-text">
                                         <h4>Phiên bản & Cập nhật PWA</h4>
-                                        <p>Phiên bản: <strong>v56 (Rebrand to Duhoc Mate Finance)</strong></p>
+                                        <p>Phiên bản: <strong>v57 (Soft UI Dashboard Edition)</strong></p>
                                         <p class="update-status-sub" id="updateStatusText">Ứng dụng tự động tải bản mới khi đẩy code lên Git.</p>
                                     </div>
                                     <div class="settings-option-control">
@@ -539,16 +769,10 @@
             </div>
         </main>
 
-        <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Điều hướng nhanh">
-            <a href="javascript:void(0)" onclick="switchTab('overview')" id="m-nav-overview" class="active"><i class="icon-svg" data-lucide="layout-dashboard"></i><span>Tổng quan</span></a>
-            <a href="javascript:void(0)" onclick="switchTab('budget')" id="m-nav-budget"><i class="icon-svg" data-lucide="calendar-range"></i><span>Ngân sách 12T</span></a>
-            <a href="javascript:void(0)" onclick="switchTab('exchange')" id="m-nav-exchange"><i class="icon-svg" data-lucide="trending-up"></i><span>Tỷ giá</span></a>
-            <a href="javascript:void(0)" onclick="switchTab('settings')" id="m-nav-settings"><i class="icon-svg" data-lucide="settings"></i><span>Cài đặt</span></a>
-        </nav>
-
-        <footer class="footer" id="settingsSection" role="contentinfo">
-            <p>Duhoc Mate Finance &copy; 2026</p>
-        </footer>
+        <footer class="footer" id="settingsSection" role="contentinfo" hidden></footer>
+            </section>
+        </div>
+        <p class="visually-hidden" id="navigation-status" role="status" aria-live="polite"></p>
     </div>
 
     <div class="chart-fullscreen-overlay" id="chartFullscreen" onclick="closeChartFullscreen(event)">
@@ -624,10 +848,90 @@
         </section>
     </div>
 
+    <div class="goz-confirm-backdrop" id="assetFormModal" aria-hidden="true" onclick="if(event.target === this) window.GozAssets?.closeModal()">
+        <section class="ratio-modal-card asset-modal-card" role="dialog" aria-modal="true" aria-labelledby="assetModalTitle">
+            <div class="ratio-modal-header">
+                <div>
+                    <h3 id="assetModalTitle">Thêm tài sản mới</h3>
+                    <p class="asset-modal-subtitle" id="assetModalSubtitle">Theo dõi danh mục và tính toán lãi/lỗ thời gian thực.</p>
+                </div>
+                <button type="button" class="ratio-modal-close" onclick="window.GozAssets?.closeModal()" title="Đóng">
+                    <i class="icon-svg" data-lucide="x"></i>
+                </button>
+            </div>
+
+            <div class="asset-quick-row">
+                <span class="asset-quick-label">Gợi ý nhanh:</span>
+                <div class="asset-quick-chips" id="assetQuickChips"></div>
+            </div>
+
+            <form id="assetEditorForm" onsubmit="window.GozAssets?.saveFromModal(event)" autocomplete="off">
+                <div class="asset-form-grid">
+                    <div class="asset-form-field">
+                        <label for="assetTypeInput">Loại tài sản</label>
+                        <select id="assetTypeInput" onchange="window.GozAssets?.onTypeChange(this.value)">
+                            <option value="crypto">Crypto Coin (Binance Live)</option>
+                            <option value="stock">Cổ phiếu VN</option>
+                            <option value="gold">Vàng (Gold)</option>
+                            <option value="cash">Tiền mặt</option>
+                            <option value="debt">Vay & Nợ</option>
+                        </select>
+                    </div>
+                    <div class="asset-form-field">
+                        <label for="assetCurInput">Đơn vị giá</label>
+                        <select id="assetCurInput" onchange="window.GozAssets?.updateModalPreview()">
+                            <option value="USD">USD ($)</option>
+                            <option value="VND">VND (₫)</option>
+                            <option value="KRW">KRW (₩)</option>
+                        </select>
+                    </div>
+                    <div class="asset-form-field asset-symbol-wrap">
+                        <label for="assetSymbolInput">Ký hiệu / Mã</label>
+                        <input type="text" id="assetSymbolInput" placeholder="VD: BTC, ETH, ENA, FPT..." required maxlength="16"
+                               onfocus="window.GozAssets?.openSuggest()"
+                               oninput="window.GozAssets?.onSymbolInput(this.value)">
+                        <div class="asset-suggest-dropdown" id="assetSuggestDropdown" hidden></div>
+                    </div>
+                    <label class="asset-form-field">
+                        <span>Tên hiển thị</span>
+                        <input type="text" id="assetNameInput" placeholder="VD: Bitcoin" maxlength="60">
+                    </label>
+                    <label class="asset-form-field">
+                        <span>Số lượng nắm giữ</span>
+                        <input type="text" inputmode="decimal" id="assetQtyInput" placeholder="VD: 0.085 hoặc 1,000" required oninput="window.GozAssets?.formatNumericInput(this)">
+                    </label>
+                    <label class="asset-form-field">
+                        <span>Giá mua trung bình</span>
+                        <input type="text" inputmode="decimal" id="assetBuyInput" placeholder="VD: 8,720,000" oninput="window.GozAssets?.formatNumericInput(this)">
+                    </label>
+                    <div class="asset-form-field full">
+                        <label for="assetLiveInput">Giá hiện tại <span class="asset-live-status-hint" id="assetLiveFetchHint"></span></label>
+                        <div class="asset-live-input-row">
+                            <input type="text" inputmode="decimal" id="assetLiveInput" placeholder="Tự động lấy giá từ Binance..." oninput="window.GozAssets?.formatNumericInput(this)">
+                            <button type="button" class="action-btn asset-fetch-btn" id="btnFetchSinglePrice" onclick="window.GozAssets?.fetchModalLivePrice(true)" title="Lấy giá hiện tại từ Binance">
+                                <i class="icon-svg" data-lucide="refresh-cw"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="asset-modal-preview" id="assetModalPreview">
+                    <div class="asset-preview-row"><span>Tổng giá trị:</span> <strong id="assetPreviewTotal">$0.00 ≈ 0 ₫</strong></div>
+                    <div class="asset-preview-row"><span>Lợi nhuận ước tính:</span> <strong id="assetPreviewPnl" class="pos">+0.00% (+$0.00)</strong></div>
+                </div>
+
+                <div class="ratio-modal-actions">
+                    <button class="ratio-btn secondary" type="button" onclick="window.GozAssets?.closeModal()">Hủy</button>
+                    <button class="ratio-btn primary" type="submit" id="assetModalSubmitBtn">Lưu tài sản</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
     <div class="toast" id="toast"></div>
     <script src="supabase.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script src="app.js?v=56"></script>
+    <script src="app.js?v=57"></script>
 </body>
 
 </html>

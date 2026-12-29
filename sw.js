@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finance-dashboard-v56';
+const CACHE_NAME = 'finance-dashboard-v58';
 const ASSETS = [
     './',
     'index.html',
@@ -6,7 +6,19 @@ const ASSETS = [
     'app.js',
     'supabase.js',
     'manifest.json',
-    'logo.png'
+    'logo.png',
+    'softui/css/theme.css',
+    'softui/css/icons.css',
+    'softui/css/styles.css',
+    'softui/css/app.css',
+    'softui/css/selects.css',
+    'softui/css/motion.css',
+    'softui/css/softui-goz.css',
+    'softui/js/softui-nav.js',
+    'softui/js/selects.js',
+    'softui/js/motion.js',
+    'softui/js/assets-realtime.js',
+    'softui/fonts/Geist-Variable.woff2'
 ];
 
 // Install Event - Pre-cache core shell assets & skip waiting
