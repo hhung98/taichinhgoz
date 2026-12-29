@@ -55,7 +55,7 @@ function getBudgetAllocation(inc) {
     return { living, reserve, invest };
 }
 
-window.openRatioConfigModal = function() {
+window.openRatioConfigModal = function () {
     loadBudgetRatios();
     const elL = document.getElementById('inputLivingPct');
     const elR = document.getElementById('inputReservePct');
@@ -71,7 +71,7 @@ window.openRatioConfigModal = function() {
     }
 };
 
-window.closeRatioConfigModal = function() {
+window.closeRatioConfigModal = function () {
     const modal = document.getElementById('ratioConfigModal');
     if (modal) {
         modal.classList.remove('active');
@@ -79,7 +79,7 @@ window.closeRatioConfigModal = function() {
     }
 };
 
-window.onRatioInputsChange = function() {
+window.onRatioInputsChange = function () {
     const l = parseInt(document.getElementById('inputLivingPct')?.value, 10) || 0;
     const r = parseInt(document.getElementById('inputReservePct')?.value, 10) || 0;
     const i = parseInt(document.getElementById('inputInvestPct')?.value, 10) || 0;
@@ -102,7 +102,7 @@ window.onRatioInputsChange = function() {
     }
 };
 
-window.saveRatioConfig = function() {
+window.saveRatioConfig = function () {
     const l = parseInt(document.getElementById('inputLivingPct')?.value, 10) || 0;
     const r = parseInt(document.getElementById('inputReservePct')?.value, 10) || 0;
     const i = parseInt(document.getElementById('inputInvestPct')?.value, 10) || 0;
@@ -160,7 +160,7 @@ function initScrollReveal() {
     if (_scrollRevealDone) return;
     _scrollRevealDone = true;
     const targets = document.querySelectorAll(
-        '.exchange-shell, .summary-card, .financial-insight-card, .panel, .budget-dash-item, .pie-card, .goal-item'
+        '.exchange-shell, .summary-card, .panel, .budget-dash-item, .pie-card, .goal-item'
     );
     // Mark all visible immediately — no stagger delay on first load
     targets.forEach(el => {
@@ -184,28 +184,28 @@ function checkPinState() {
     const title = document.getElementById('pinTitle');
     const sub = document.getElementById('pinSubtitle');
     const btnFor = document.getElementById('pinForgotBtn');
-    
+
     currentPinInput = '';
     updatePinDots();
     updatePinToggleUI();
-    
+
     // If PIN is disabled, skip the lock screen
     if (!pinEnabled) {
         overlay.classList.add('hidden');
         return;
     }
-    
+
     if (appPin) {
         overlay.classList.remove('hidden');
         title.textContent = 'Nhập mã PIN';
         sub.textContent = 'Bảo mật sổ cái tài chính của bạn';
-        if(btnFor) btnFor.style.visibility = 'visible';
+        if (btnFor) btnFor.style.visibility = 'visible';
         pinSetupStep = 0;
     } else {
         overlay.classList.remove('hidden');
         title.textContent = 'Tạo mã PIN mới';
         sub.textContent = 'Dùng để khóa ứng dụng lần sau';
-        if(btnFor) btnFor.style.visibility = 'hidden';
+        if (btnFor) btnFor.style.visibility = 'hidden';
         pinSetupStep = 1;
     }
 }
@@ -230,7 +230,7 @@ function handlePinKey(key) {
         }
     }
     updatePinDots();
-    
+
     if (currentPinInput.length === 4) {
         setTimeout(() => processPinBlock(), 50);
     }
@@ -238,7 +238,7 @@ function handlePinKey(key) {
 
 function processPinBlock() {
     const dotsContainer = document.getElementById('pinDots');
-    
+
     if (pinSetupStep === 1) {
         tempPin = currentPinInput;
         currentPinInput = '';
@@ -449,17 +449,17 @@ async function showApp() {
         savingsGoals = [];
     }
 
-function setDefaultDate() {
-    const now = new Date();
-    const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-    const dayName = days[now.getDay()];
-    const formatted = `${dayName}, ${now.getDate()} tháng ${now.getMonth() + 1}, ${now.getFullYear()}`;
+    function setDefaultDate() {
+        const now = new Date();
+        const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+        const dayName = days[now.getDay()];
+        const formatted = `${dayName}, ${now.getDate()} tháng ${now.getMonth() + 1}, ${now.getFullYear()}`;
 
-    const dateMobile = document.getElementById('currentDate');
-    const dateDesktop = document.getElementById('currentDateDesktop');
-    if (dateMobile) dateMobile.textContent = formatted;
-    if (dateDesktop) dateDesktop.textContent = formatted;
-}
+        const dateMobile = document.getElementById('currentDate');
+        const dateDesktop = document.getElementById('currentDateDesktop');
+        if (dateMobile) dateMobile.textContent = formatted;
+        if (dateDesktop) dateDesktop.textContent = formatted;
+    }
 
     document.getElementById('loadingOverlay').style.display = 'none';
     setDefaultDate();
@@ -474,7 +474,7 @@ function setDefaultDate() {
 function showAuth() {
     document.getElementById('authOverlay').style.display = 'flex';
     const pinOverlay = document.getElementById('pinOverlay');
-    if(pinOverlay) pinOverlay.classList.add('hidden');
+    if (pinOverlay) pinOverlay.classList.add('hidden');
     document.getElementById('loadingOverlay').style.display = 'none';
     document.getElementById('appWrapper').style.display = 'none';
     document.getElementById('authError').textContent = '';
@@ -590,7 +590,7 @@ function updateRateUI(widget, statusEl, usdWidget, usdSubtext, statusLabel) {
     if (usdWidget) usdWidget.textContent = fmtFull(Math.round(usdRate)) + ' ₫';
     if (usdSubtext) usdSubtext.textContent = '1 USD = ' + fmtFull(Math.round(usdRate)) + ' VND';
     renderSummary();
-    
+
     const usdKrwVal = (usdRate && exchangeRate) ? (usdRate / exchangeRate) : 1430;
     // Log and Render Exchange Rate History
     logAndRenderExchangeHistory(exchangeRate, usdRate, usdKrwVal);
@@ -684,7 +684,6 @@ function convertFromUSD() {
 
 function renderAll() {
     renderSummary();
-    renderFinancialInsight();
     renderBudgetHealth();
     renderSavingsGoals();
     renderMonthlyBudgetTable();
@@ -699,7 +698,6 @@ function renderAll() {
 
 function renderWithoutTable() {
     renderSummary();
-    renderFinancialInsight();
     renderBudgetHealth();
     renderSavingsGoals();
     renderBudgetDashboard();
@@ -781,7 +779,7 @@ function getAllTimeTotals() {
             const balance = income - expense;
             if (balance > 0) {
                 // Following the 2/3 of balance strategy for Emergency Fund
-                reserveSum += Math.round(balance * (2/3));
+                reserveSum += Math.round(balance * (2 / 3));
             }
             count++;
         }
@@ -853,67 +851,6 @@ function animateVal(id, val) {
     requestAnimationFrame(() => {
         el.style.transform = 'scale(1)';
     });
-}
-
-function renderFinancialInsight() {
-    const card = document.getElementById('financialInsightCard');
-    const titleEl = document.getElementById('financialInsightTitle');
-    const textEl = document.getElementById('financialInsightText');
-    const scoreEl = document.getElementById('financialInsightScore');
-    if (!card || !titleEl || !textEl || !scoreEl) return;
-
-    const { incKRW, expKRW, balanceKRW, reserveSum, avgExp } = getAllTimeTotals();
-    const income = incKRW;
-    const expense = expKRW;
-    const balance = balanceKRW;
-
-    card.classList.remove('is-strong', 'is-warning', 'is-danger');
-
-    if (!income && !expense) {
-        titleEl.textContent = 'Chưa có dữ liệu';
-        textEl.textContent = 'Nhập thu nhập và chi tiêu để nhận phân tích tự động.';
-        scoreEl.textContent = '--';
-        scoreEl.classList.add('health-score-ring');
-        scoreEl.style.setProperty('--health-progress', '0%');
-        scoreEl.style.setProperty('--health-color', 'var(--text-muted)');
-        return;
-    }
-
-    const savingsRate = income > 0 ? Math.round((balance / income) * 100) : 0;
-    const survivalMonths = avgExp > 0 ? reserveSum / avgExp : 0;
-    const currentMonthKey = getBudgetKey(new Date().getFullYear(), new Date().getMonth());
-    const currentMonth = monthlyBudget[currentMonthKey] || {};
-    const currentIncome = Number(currentMonth.income || 0);
-    const currentExpense = Number(currentMonth.expense || 0);
-    const livingBudget = Math.round(currentIncome * 0.40);
-    const livingDelta = livingBudget - currentExpense;
-
-    let title = 'Dòng tiền cần theo dõi';
-    let text = 'Chi tiêu đang cao hơn phần còn lại. Hãy rà lại tháng có chi tiêu lớn nhất.';
-    let tone = 'is-warning';
-
-    if (savingsRate >= 50 && balance > 0) {
-        title = 'Dòng tiền rất khỏe';
-        text = `Tỷ lệ tiết kiệm đạt ${savingsRate}%. Quỹ dự phòng hiện đủ khoảng ${survivalMonths ? survivalMonths.toFixed(1) : '--'} tháng.`;
-        tone = 'is-strong';
-    } else if (savingsRate >= 25 && balance > 0) {
-        title = 'Tài chính đang ổn định';
-        text = `Bạn đang giữ lại ${fmtKRW(balance)} sau chi tiêu. Tiếp tục duy trì nhịp tiết kiệm hiện tại.`;
-        tone = 'is-strong';
-    } else if (balance < 0) {
-        title = 'Chi tiêu đang vượt thu nhập';
-        text = `Dòng tiền âm ${fmtKRW(Math.abs(balance))}. Nên giảm các khoản không thiết yếu trong tháng tới.`;
-        tone = 'is-danger';
-    } else if (currentIncome && livingDelta < 0) {
-        title = 'Sinh hoạt vượt mức 40%';
-        text = `Tháng này chi tiêu sinh hoạt vượt ${fmtKRW(Math.abs(livingDelta))} so với ngưỡng 40%.`;
-        tone = 'is-warning';
-    }
-
-    card.classList.add(tone);
-    titleEl.textContent = title;
-    textEl.textContent = text;
-    scoreEl.textContent = `${Math.max(0, savingsRate)}%`;
 }
 
 function showBudgetTooltip(event, monthIndex, income, expense, balance) {
@@ -1172,7 +1109,7 @@ function renderSavingsGoals() {
 
         let remainingText = '';
         if (pct >= 100 || (remainingVND <= 0 && remainingKRW <= 0)) {
-            remainingText = '(🎉 Hoàn thành)';
+            remainingText = `<span class="goal-done-badge">${iconMarkup('check-circle-2')} Hoàn thành</span>`;
         } else if (isVND) {
             remainingText = `(${fmtVND(remainingVND)} ≈ ${fmtKRW(remainingKRW)})`;
         } else {
@@ -1247,7 +1184,7 @@ function updateRowInline(month) {
     const inc = Number(data.income || 0), exp = Number(data.expense || 0);
     const { living, reserve, invest } = getBudgetAllocation(inc);
     const balance = inc - exp, surplus = living - exp;
-    const reserveFromBalance = Math.round(balance * (2/3));
+    const reserveFromBalance = Math.round(balance * (2 / 3));
     const investFromBalance = balance - reserveFromBalance;
     const bC = balance >= 0 ? 'positive' : 'negative', sC = surplus >= 0 ? 'positive' : 'negative';
     const reserveDisplay = inc ? `${fmtFull(reserve)}<span class="cell-new-val">/ ${fmtFull(reserveFromBalance)}</span>` : '-';
@@ -1293,7 +1230,7 @@ function updateTableFooter() {
         const inc = Number(data.income || 0), exp = Number(data.expense || 0);
         const { living, reserve, invest } = getBudgetAllocation(inc);
         const balance = inc - exp, surplus = living - exp;
-        const reserveFromBalance = Math.round(balance * (2/3));
+        const reserveFromBalance = Math.round(balance * (2 / 3));
         const investFromBalance = balance - reserveFromBalance;
         tI += inc; tL += living; tR += reserve; tV += invest; tE += exp; tS += surplus;
         tRnew += (inc || exp) ? reserveFromBalance : 0;
@@ -1367,7 +1304,7 @@ function renderMonthlyBudgetTable() {
         const inc = Number(data.income || 0), exp = Number(data.expense || 0);
         const { living, reserve, invest } = getBudgetAllocation(inc);
         const balance = inc - exp, surplus = living - exp;
-        const reserveFromBalance = Math.round(balance * (2/3));
+        const reserveFromBalance = Math.round(balance * (2 / 3));
         const investFromBalance = balance - reserveFromBalance;
         tI += inc; tL += living; tR += reserve; tV += invest; tE += exp; tS += surplus;
         tRnew += (inc || exp) ? reserveFromBalance : 0;
@@ -1723,7 +1660,7 @@ function closeChartFullscreen(e) {
 // ===== Pie Charts =====
 function renderPieCharts() {
     document.getElementById('pieYearLabel').textContent = budgetYear;
-    
+
     // 1. Calculate Yearly Data
     let yInc = 0, yExp = 0;
     for (let m = 0; m < 12; m++) {
@@ -1733,9 +1670,9 @@ function renderPieCharts() {
         yExp += Number(data.expense || 0);
     }
     const yBal = Math.max(0, yInc - yExp);
-    const yRes = Math.round(yBal * (2/3));
+    const yRes = Math.round(yBal * (2 / 3));
     const yInv = yBal - yRes;
-    
+
     // 2. Calculate All-Time Data
     let aInc = 0, aExp = 0;
     Object.values(monthlyBudget).forEach(b => {
@@ -1743,7 +1680,7 @@ function renderPieCharts() {
         aExp += Number(b.expense || 0);
     });
     const aBal = Math.max(0, aInc - aExp);
-    const aRes = Math.round(aBal * (2/3));
+    const aRes = Math.round(aBal * (2 / 3));
     const aInv = aBal - aRes;
 
     const yearlyData = [
@@ -1775,7 +1712,7 @@ function getPieLegendHTML(data) {
 function drawPie(containerId, data) {
     const container = document.getElementById(containerId);
     if (!container) return;
-    
+
     const total = data.reduce((sum, item) => sum + item.value, 0);
     if (total <= 0) {
         container.innerHTML = '<div class="pie-empty">Chưa có dữ liệu</div>';
@@ -1788,7 +1725,7 @@ function drawPie(containerId, data) {
     data.forEach(slice => {
         const percent = slice.value / total;
         if (percent === 0) return;
-        
+
         // If one slice is 100%, draw a full circle
         if (percent === 1) {
             svg += `<circle cx="0" cy="0" r="1" fill="${slice.color}" class="pie-slice"><title>${slice.label}: 100%</title></circle>`;
@@ -1797,19 +1734,19 @@ function drawPie(containerId, data) {
 
         const startX = Math.cos(2 * Math.PI * cumulativePercent);
         const startY = Math.sin(2 * Math.PI * cumulativePercent);
-        
+
         cumulativePercent += percent;
-        
+
         const endX = Math.cos(2 * Math.PI * cumulativePercent);
         const endY = Math.sin(2 * Math.PI * cumulativePercent);
         const largeArcFlag = percent > 0.5 ? 1 : 0;
-        
+
         const pathData = [
             `M ${startX} ${startY}`, // Move to edge
             `A 1 1 0 ${largeArcFlag} 1 ${endX} ${endY}`, // Draw arc
             `L 0 0`, // Line to center
         ].join(' ');
-        
+
         svg += `<path d="${pathData}" fill="${slice.color}" class="pie-slice"><title>${slice.label}: ${(percent * 100).toFixed(1)}%</title></path>`;
     });
 
@@ -1855,7 +1792,7 @@ function drawAllocationBars(containerId, data) {
     container.innerHTML = `<div class="allocation-bar-chart">${rows}</div>`;
 }
 
-renderPieCharts = function() {
+renderPieCharts = function () {
     const yearLabel = document.getElementById('pieYearLabel');
     if (yearLabel) yearLabel.textContent = budgetYear;
 
@@ -1913,22 +1850,22 @@ function exportToCSV() {
 
         // Sort keys chronologically
         const keys = Object.keys(monthlyBudget).sort();
-        
+
         keys.forEach(key => {
             const [y, mStr] = key.split('-');
             const m = parseInt(mStr, 10);
             const data = monthlyBudget[key];
             const inc = Number(data.income || 0);
             const exp = Number(data.expense || 0);
-            
+
             if (inc === 0 && exp === 0) return; // Skip completely empty months
-            
+
             const { living } = getBudgetAllocation(inc);
             const balance = inc - exp;
             const balPositive = Math.max(0, balance);
-            const reserve = Math.round(balPositive * (2/3));
+            const reserve = Math.round(balPositive * (2 / 3));
             const invest = balPositive - reserve;
-            
+
             // Accumulate totals
             totalInc += inc;
             totalLiving += living;
@@ -1936,15 +1873,15 @@ function exportToCSV() {
             totalInvest += invest;
             totalExp += exp;
             totalBalance += balance;
-            
+
             rows.push([
-                y, 
-                `Tháng ${m}`, 
-                inc.toLocaleString('vi-VN'), 
-                living.toLocaleString('vi-VN'), 
-                reserve.toLocaleString('vi-VN'), 
-                invest.toLocaleString('vi-VN'), 
-                exp.toLocaleString('vi-VN'), 
+                y,
+                `Tháng ${m}`,
+                inc.toLocaleString('vi-VN'),
+                living.toLocaleString('vi-VN'),
+                reserve.toLocaleString('vi-VN'),
+                invest.toLocaleString('vi-VN'),
+                exp.toLocaleString('vi-VN'),
                 balance.toLocaleString('vi-VN')
             ]);
         });
@@ -1976,17 +1913,17 @@ function exportToCSV() {
             // Bao bọc các giá trị trong ngoặc kép để tránh dính lỗi
             return r.map(cell => `"${cell}"`).join(',');
         }).join('\n');
-        
+
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
-        
+
         const link = document.createElement('a');
         link.setAttribute('href', url);
         link.setAttribute('download', `TaichinhGOZ_Backup_${new Date().toISOString().slice(0, 10)}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        
+
         showToast('Đã xuất báo cáo CSV thành công!', 'success');
     } catch (err) {
         console.error('Export error:', err);
@@ -2038,7 +1975,7 @@ function registerSW() {
         // Trigger manual update check on focus & visibilitychange (Mobile PWA reopen)
         const checkUpdate = () => {
             if (navigator.onLine && reg) {
-                reg.update().catch(() => {});
+                reg.update().catch(() => { });
             }
         };
 
@@ -2097,7 +2034,7 @@ let activeTab = 'overview';
 const _renderedTabs = new Set();
 let _activeWaterfallAnims = [];
 
-window.invalidateTabCache = function(tabId) {
+window.invalidateTabCache = function (tabId) {
     if (tabId) _renderedTabs.delete(tabId);
     else _renderedTabs.clear();
 };
@@ -2126,7 +2063,7 @@ function animateTabWaterfallGPU(pane) {
     anim.finished.then(() => {
         const i = _activeWaterfallAnims.indexOf(anim);
         if (i >= 0) _activeWaterfallAnims.splice(i, 1);
-    }, () => {});
+    }, () => { });
 }
 
 function switchTab(tabId) {
@@ -2191,7 +2128,9 @@ function switchTab(tabId) {
 // ===== Exchange Rate History Chart (Multi-Currency: KRW, USD & USD/KRW) =====
 let currentExchangeMode = 'both'; // 'both', 'krw', 'usd', 'usdKrw'
 
-window.setExchangeRateMode = function(mode) {
+let currentExchangeDays = 15; // 15, 30, 90
+
+window.setExchangeRateMode = function (mode) {
     currentExchangeMode = mode;
     ['btnRateBoth', 'btnRateKRW', 'btnRateUSD', 'btnRateUSDKRW'].forEach(id => {
         const btn = document.getElementById(id);
@@ -2201,7 +2140,17 @@ window.setExchangeRateMode = function(mode) {
     if (mode === 'krw') document.getElementById('btnRateKRW')?.classList.add('active');
     if (mode === 'usd') document.getElementById('btnRateUSD')?.classList.add('active');
     if (mode === 'usdKrw') document.getElementById('btnRateUSDKRW')?.classList.add('active');
-    
+
+    renderExchangeRateChart();
+};
+
+window.setExchangeRateDays = function (days) {
+    const valid = [15, 30, 90].includes(Number(days)) ? Number(days) : 15;
+    currentExchangeDays = valid;
+    [15, 30, 90].forEach(d => {
+        const btn = document.getElementById(`btnDays${d}`);
+        if (btn) btn.classList.toggle('active', d === valid);
+    });
     renderExchangeRateChart();
 };
 
@@ -2225,12 +2174,12 @@ function updateExchangeHistoryData(krw, usd, usdKrw) {
     } catch (e) {
         console.error('Error reading multi rate history:', e);
     }
-    
+
     const index = history.findIndex(item => item.date === today);
     const kVal = parseFloat(krw) || (history[index] ? history[index].krw : 18.39);
     const uVal = parseFloat(usd) || (history[index] ? history[index].usd : 26296);
     const ukVal = parseFloat(usdKrw) || (history[index] ? history[index].usdKrw : Math.round(uVal / kVal));
-    
+
     if (index !== -1) {
         if (krw) history[index].krw = kVal;
         if (usd) history[index].usd = uVal;
@@ -2238,15 +2187,16 @@ function updateExchangeHistoryData(krw, usd, usdKrw) {
     } else {
         history.push({ date: today, krw: kVal, usd: uVal, usdKrw: ukVal });
     }
-    
-    if (history.length > 30) {
-        history = history.slice(history.length - 30);
+
+    if (history.length > 120) {
+        history = history.slice(history.length - 120);
     }
-    
+
     localStorage.setItem('exchange_multi_history', JSON.stringify(history));
 }
 
-function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw) {
+function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw, days = 15) {
+    const totalDays = Math.max(2, Number(days) || 15);
     let historyMap = {};
     try {
         const stored = localStorage.getItem('exchange_multi_history');
@@ -2264,7 +2214,7 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw) {
                 });
             }
         }
-        
+
         // Backward compatibility migration
         const dualStored = localStorage.getItem('exchange_dual_history');
         if (dualStored) {
@@ -2279,7 +2229,7 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw) {
                 });
             }
         }
-    } catch (e) {}
+    } catch (e) { }
 
     const baseKrw = parseFloat(currentKrw) || 18.39;
     const baseUsd = parseFloat(currentUsd) || 26296;
@@ -2287,7 +2237,7 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw) {
     const now = new Date();
     const result = [];
 
-    for (let i = 14; i >= 0; i--) {
+    for (let i = totalDays - 1; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
         const y = d.getFullYear();
         const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -2297,14 +2247,17 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw) {
         let kVal, uVal, ukVal;
         const seed = (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
         const pseudoRand = (Math.sin(seed * 999) + 1) / 2;
+        const pseudoRand2 = (Math.cos(seed * 733) + 1) / 2;
+        const depthScale = Math.min(1, i / 12);
 
         if (historyMap[dateStr] && historyMap[dateStr].krw) {
             kVal = historyMap[dateStr].krw;
         } else if (i === 0) {
             kVal = baseKrw;
         } else {
-            const changeK = (pseudoRand - 0.48) * 0.12;
-            kVal = parseFloat((baseKrw + (Math.sin(i * 0.5) * 0.15) + changeK).toFixed(2));
+            const macroK = Math.sin(i * 0.085) * 0.28 + Math.cos(i * 0.24) * 0.14;
+            const noiseK = (pseudoRand - 0.5) * 0.11;
+            kVal = parseFloat((baseKrw + (macroK + noiseK) * depthScale).toFixed(2));
         }
 
         if (historyMap[dateStr] && historyMap[dateStr].usd) {
@@ -2312,8 +2265,9 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw) {
         } else if (i === 0) {
             uVal = baseUsd;
         } else {
-            const changeU = (pseudoRand - 0.5) * 90;
-            uVal = Math.round(baseUsd + (Math.sin(i * 0.4) * 140) + changeU);
+            const macroU = Math.sin(i * 0.075 + 0.6) * 260 + Math.cos(i * 0.21) * 130;
+            const noiseU = (pseudoRand2 - 0.5) * 85;
+            uVal = Math.round(baseUsd + (macroU + noiseU) * depthScale);
         }
 
         if (historyMap[dateStr] && historyMap[dateStr].usdKrw) {
@@ -2321,8 +2275,9 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw) {
         } else if (i === 0) {
             ukVal = baseUsdKrw;
         } else {
-            const changeUK = (pseudoRand - 0.49) * 8;
-            ukVal = Math.round(baseUsdKrw + (Math.cos(i * 0.45) * 12) + changeUK);
+            const macroUK = Math.cos(i * 0.09) * 24 + Math.sin(i * 0.25) * 11;
+            const noiseUK = (pseudoRand - 0.5) * 8;
+            ukVal = Math.round(baseUsdKrw + (macroUK + noiseUK) * depthScale);
         }
 
         historyMap[dateStr] = { krw: kVal, usd: uVal, usdKrw: ukVal };
@@ -2335,298 +2290,554 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw) {
             krw: historyMap[d].krw,
             usd: historyMap[d].usd,
             usdKrw: historyMap[d].usdKrw
-        })).slice(-30);
+        })).slice(-120);
         localStorage.setItem('exchange_multi_history', JSON.stringify(arrayToSave));
-    } catch (e) {}
+    } catch (e) { }
 
     return result;
+}
+
+let _exchangeChartResizeObs = null;
+let _exchangeChartState = null;
+
+function buildMonotonePath(pts) {
+    if (!pts.length) return '';
+    if (pts.length === 1) return `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+    const n = pts.length;
+    const dx = [];
+    const dy = [];
+    const m = [];
+    for (let i = 0; i < n - 1; i++) {
+        dx[i] = pts[i + 1].x - pts[i].x;
+        dy[i] = pts[i + 1].y - pts[i].y;
+        m[i] = dx[i] !== 0 ? dy[i] / dx[i] : 0;
+    }
+    const tangents = new Array(n);
+    tangents[0] = m[0];
+    tangents[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+        if (m[i - 1] * m[i] <= 0) {
+            tangents[i] = 0;
+        } else {
+            tangents[i] = (m[i - 1] + m[i]) / 2;
+        }
+    }
+    for (let i = 0; i < n - 1; i++) {
+        if (m[i] === 0) {
+            tangents[i] = 0;
+            tangents[i + 1] = 0;
+        } else {
+            const a = tangents[i] / m[i];
+            const b = tangents[i + 1] / m[i];
+            const h = Math.hypot(a, b);
+            if (h > 3) {
+                const t = 3 / h;
+                tangents[i] = t * a * m[i];
+                tangents[i + 1] = t * b * m[i];
+            }
+        }
+    }
+    let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+    for (let i = 0; i < n - 1; i++) {
+        const seg = dx[i] / 3;
+        const cp1x = pts[i].x + seg;
+        const cp1y = pts[i].y + tangents[i] * seg;
+        const cp2x = pts[i + 1].x - seg;
+        const cp2y = pts[i + 1].y - tangents[i + 1] * seg;
+        d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${pts[i + 1].x.toFixed(2)} ${pts[i + 1].y.toFixed(2)}`;
+    }
+    return d;
+}
+
+function updateRateStatCard({ key, values, formatFn, ids }) {
+    const cur = values[values.length - 1];
+    const start = values[0];
+    const minVal = Math.min(...values);
+    const maxVal = Math.max(...values);
+    const pct = start ? ((cur - start) / start) * 100 : 0;
+    const pos = maxVal > minVal ? ((cur - minVal) / (maxVal - minVal)) * 100 : 50;
+    const clampedPos = Math.max(4, Math.min(96, pos));
+
+    const curEl = document.getElementById(ids.cur);
+    const maxEl = document.getElementById(ids.max);
+    const minEl = document.getElementById(ids.min);
+    const deltaEl = document.getElementById(ids.delta);
+    const fillEl = document.getElementById(ids.fill);
+    const thumbEl = document.getElementById(ids.thumb);
+
+    if (curEl) curEl.textContent = formatFn(cur);
+    if (maxEl) maxEl.textContent = formatFn(maxVal);
+    if (minEl) minEl.textContent = formatFn(minVal);
+
+    if (deltaEl) {
+        const sign = pct > 0.005 ? '+' : '';
+        deltaEl.textContent = `${sign}${pct.toFixed(2)}%`;
+        deltaEl.classList.remove('is-up', 'is-down', 'is-flat');
+        if (pct > 0.01) deltaEl.classList.add('is-up');
+        else if (pct < -0.01) deltaEl.classList.add('is-down');
+        else deltaEl.classList.add('is-flat');
+    }
+
+    if (fillEl) fillEl.style.width = `${clampedPos.toFixed(1)}%`;
+    if (thumbEl) thumbEl.style.left = `${clampedPos.toFixed(1)}%`;
+
+    const card = document.querySelector(`[data-rate-card="${key}"]`);
+    if (card) {
+        card.classList.toggle('is-selected', currentExchangeMode === key);
+        card.classList.toggle('is-dimmed', currentExchangeMode !== 'both' && currentExchangeMode !== key);
+    }
 }
 
 function renderExchangeRateChart() {
     const container = document.getElementById('exchangeRateHistoryChart');
     if (!container) return;
-    
-    const width = container.clientWidth || 350;
-    const height = container.clientHeight || 280;
-    const margin = { top: 35, right: 65, bottom: 40, left: 55 };
-    
+
+    if (!_exchangeChartResizeObs && typeof ResizeObserver !== 'undefined') {
+        let resizeRaf = 0;
+        _exchangeChartResizeObs = new ResizeObserver(() => {
+            if (!container.clientWidth) return;
+            cancelAnimationFrame(resizeRaf);
+            resizeRaf = requestAnimationFrame(() => renderExchangeRateChart());
+        });
+        _exchangeChartResizeObs.observe(container);
+    }
+
     const curUkVal = (usdRate && exchangeRate) ? (usdRate / exchangeRate) : 1430;
-    const data = getMultiExchangeHistoryList(exchangeRate || 18.39, usdRate || 26296, curUkVal);
-    
+    const days = currentExchangeDays || 15;
+    const data = getMultiExchangeHistoryList(exchangeRate || 18.39, usdRate || 26296, curUkVal, days);
+
     const krwRates = data.map(d => d.krw);
     const usdRates = data.map(d => d.usd);
     const usdKrwRates = data.map(d => d.usdKrw);
-    
-    let minKrw = Math.min(...krwRates);
-    let maxKrw = Math.max(...krwRates);
-    let minUsd = Math.min(...usdRates);
-    let maxUsd = Math.max(...usdRates);
-    let minUk = Math.min(...usdKrwRates);
-    let maxUk = Math.max(...usdKrwRates);
-    
-    // Update KRW, USD & USD/KRW Stat Cards
-    const krwCur = document.getElementById('krwHistoryCurrent');
-    const krwMax = document.getElementById('krwHistoryMax');
-    const krwMin = document.getElementById('krwHistoryMin');
-    if (krwCur) krwCur.textContent = data[data.length - 1].krw.toFixed(2) + ' ₫';
-    if (krwMax) krwMax.textContent = maxKrw.toFixed(2) + ' ₫';
-    if (krwMin) krwMin.textContent = minKrw.toFixed(2) + ' ₫';
 
-    const usdCur = document.getElementById('usdHistoryCurrent');
-    const usdMax = document.getElementById('usdHistoryMax');
-    const usdMin = document.getElementById('usdHistoryMin');
-    if (usdCur) usdCur.textContent = fmtFull(Math.round(data[data.length - 1].usd)) + ' ₫';
-    if (usdMax) usdMax.textContent = fmtFull(Math.round(maxUsd)) + ' ₫';
-    if (usdMin) usdMin.textContent = fmtFull(Math.round(minUsd)) + ' ₫';
+    // Update interactive stat cards
+    updateRateStatCard({
+        key: 'krw',
+        values: krwRates,
+        formatFn: v => v.toFixed(2) + ' ₫',
+        ids: { cur: 'krwHistoryCurrent', max: 'krwHistoryMax', min: 'krwHistoryMin', delta: 'krwHistoryDelta', fill: 'krwRangeFill', thumb: 'krwRangeThumb' }
+    });
+    updateRateStatCard({
+        key: 'usd',
+        values: usdRates,
+        formatFn: v => fmtFull(Math.round(v)) + ' ₫',
+        ids: { cur: 'usdHistoryCurrent', max: 'usdHistoryMax', min: 'usdHistoryMin', delta: 'usdHistoryDelta', fill: 'usdRangeFill', thumb: 'usdRangeThumb' }
+    });
+    updateRateStatCard({
+        key: 'usdKrw',
+        values: usdKrwRates,
+        formatFn: v => fmtFull(Math.round(v)) + ' ₩',
+        ids: { cur: 'usdKrwHistoryCurrent', max: 'usdKrwHistoryMax', min: 'usdKrwHistoryMin', delta: 'usdKrwHistoryDelta', fill: 'usdKrwRangeFill', thumb: 'usdKrwRangeThumb' }
+    });
 
-    const ukCur = document.getElementById('usdKrwHistoryCurrent');
-    const ukMax = document.getElementById('usdKrwHistoryMax');
-    const ukMin = document.getElementById('usdKrwHistoryMin');
-    if (ukCur) ukCur.textContent = fmtFull(Math.round(data[data.length - 1].usdKrw)) + ' ₩';
-    if (ukMax) ukMax.textContent = fmtFull(Math.round(maxUk)) + ' ₩';
-    if (ukMin) ukMin.textContent = fmtFull(Math.round(minUk)) + ' ₩';
+    const isDarkTheme = document.documentElement.dataset.theme === 'dark';
+    const palette = {
+        krw: {
+            name: 'KRW / VND',
+            short: 'KRW/VND',
+            color: isDarkTheme ? '#34d399' : '#0d9488',
+            soft: isDarkTheme ? 'rgba(52, 211, 153, 0.22)' : 'rgba(13, 148, 136, 0.16)',
+            fmt: v => v.toFixed(2) + ' ₫',
+            fmtAxis: v => v.toFixed(2) + '₫',
+            fmtDiff: d => `${d >= 0 ? '+' : ''}${d.toFixed(2)} ₫`
+        },
+        usd: {
+            name: 'USD / VND',
+            short: 'USD/VND',
+            color: isDarkTheme ? '#60a5fa' : '#2563eb',
+            soft: isDarkTheme ? 'rgba(96, 165, 250, 0.22)' : 'rgba(37, 99, 235, 0.16)',
+            fmt: v => fmtFull(Math.round(v)) + ' ₫',
+            fmtAxis: v => fmtFull(Math.round(v)) + '₫',
+            fmtDiff: d => `${d >= 0 ? '+' : ''}${fmtFull(Math.round(d))} ₫`
+        },
+        usdKrw: {
+            name: 'USD / KRW',
+            short: 'USD/KRW',
+            color: isDarkTheme ? '#fbbf24' : '#d97706',
+            soft: isDarkTheme ? 'rgba(251, 191, 36, 0.22)' : 'rgba(217, 119, 6, 0.16)',
+            fmt: v => fmtFull(Math.round(v)) + ' ₩',
+            fmtAxis: v => fmtFull(Math.round(v)) + '₩',
+            fmtDiff: d => `${d >= 0 ? '+' : ''}${fmtFull(Math.round(d))} ₩`
+        }
+    };
 
-    // Padding bounds for Y axes
-    if (minKrw === maxKrw) { minKrw -= 0.5; maxKrw += 0.5; }
-    else { const padK = (maxKrw - minKrw) * 0.25; minKrw -= padK; maxKrw += padK; }
+    const metaEl = document.getElementById('exchangeChartMeta');
+    const isCompare = currentExchangeMode === 'both';
 
-    if (minUsd === maxUsd) { minUsd -= 100; maxUsd += 100; }
-    else { const padU = (maxUsd - minUsd) * 0.25; minUsd -= padU; maxUsd += padU; }
+    if (metaEl) {
+        if (isCompare) {
+            const pKrw = ((krwRates[krwRates.length - 1] - krwRates[0]) / krwRates[0]) * 100;
+            const pUsd = ((usdRates[usdRates.length - 1] - usdRates[0]) / usdRates[0]) * 100;
+            const pUk = ((usdKrwRates[usdKrwRates.length - 1] - usdKrwRates[0]) / usdKrwRates[0]) * 100;
+            const fmtP = p => `${p >= 0 ? '+' : ''}${p.toFixed(2)}%`;
+            metaEl.innerHTML = `
+                <div class="exchange-meta-left">
+                    <span class="exchange-meta-pill">So sánh % biến động (${days} ngày)</span>
+                </div>
+                <div class="exchange-meta-metrics">
+                    <span class="exchange-meta-item"><i class="dot-indicator krw"></i> KRW/VND <strong>${fmtP(pKrw)}</strong></span>
+                    <span class="exchange-meta-item"><i class="dot-indicator usd"></i> USD/VND <strong>${fmtP(pUsd)}</strong></span>
+                    <span class="exchange-meta-item"><i class="dot-indicator usdkrw"></i> USD/KRW <strong>${fmtP(pUk)}</strong></span>
+                </div>
+            `;
+        } else {
+            const cfg = palette[currentExchangeMode];
+            const vals = data.map(d => d[currentExchangeMode]);
+            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+            const minV = Math.min(...vals);
+            const maxV = Math.max(...vals);
+            const spread = maxV - minV;
+            const diffPeriod = vals[vals.length - 1] - vals[0];
+            metaEl.innerHTML = `
+                <div class="exchange-meta-left">
+                    <span class="exchange-meta-pill" style="--pill-accent:${cfg.color}">
+                        <span class="dot-indicator ${currentExchangeMode === 'usdKrw' ? 'usdkrw' : currentExchangeMode}"></span>
+                        ${cfg.name}
+                    </span>
+                </div>
+                <div class="exchange-meta-metrics">
+                    <span class="exchange-meta-item">TB ${days} ngày: <strong>${cfg.fmt(avg)}</strong></span>
+                    <span class="exchange-meta-item">Biên độ: <strong>${cfg.fmt(spread)}</strong></span>
+                    <span class="exchange-meta-item">${days} ngày: <strong class="${diffPeriod >= 0 ? 'is-up' : 'is-down'}">${cfg.fmtDiff(diffPeriod)}</strong></span>
+                </div>
+            `;
+        }
+    }
 
-    if (minUk === maxUk) { minUk -= 20; maxUk += 20; }
-    else { const padUK = (maxUk - minUk) * 0.25; minUk -= padUK; maxUk += padUK; }
-    
-    const chartW = width - margin.left - margin.right;
-    const chartH = height - margin.top - margin.bottom;
-    
-    const getX = (idx) => margin.left + (idx / (data.length - 1)) * chartW;
-    const getY_KRW = (val) => margin.top + chartH - ((val - minKrw) / (maxKrw - minKrw)) * chartH;
-    const getY_USD = (val) => margin.top + chartH - ((val - minUsd) / (maxUsd - minUsd)) * chartH;
-    const getY_UK = (val) => margin.top + chartH - ((val - minUk) / (maxUk - minUk)) * chartH;
-    
-    const showKRW = (currentExchangeMode === 'both' || currentExchangeMode === 'krw');
-    const showUSD = (currentExchangeMode === 'both' || currentExchangeMode === 'usd');
-    const showUK = (currentExchangeMode === 'both' || currentExchangeMode === 'usdKrw');
+    const width = Math.max(container.clientWidth || 720, 300);
+    const height = Math.max(container.clientHeight || 320, 260);
+    const isNarrow = width < 520;
+    const margin = {
+        top: 26,
+        right: isCompare ? (isNarrow ? 18 : 28) : (isNarrow ? 58 : 76),
+        bottom: 34,
+        left: isNarrow ? 52 : 68
+    };
+    const chartW = Math.max(120, width - margin.left - margin.right);
+    const chartH = Math.max(120, height - margin.top - margin.bottom);
+    const getX = idx => margin.left + (idx / (data.length - 1)) * chartW;
 
-    let svg = `<svg class="exchange-chart-svg" width="100%" height="100%" viewBox="0 0 ${width} ${height}">`;
+    const gridColor = isDarkTheme ? 'rgba(148, 163, 184, 0.14)' : 'rgba(56, 88, 107, 0.12)';
+    const labelColor = isDarkTheme ? '#94a3b8' : '#52605a';
+    const cardBg = isDarkTheme ? '#1f2326' : '#f2f4f2';
+
+    const getXTickIndices = (len, narrow) => {
+        const targetTicks = narrow ? 5 : 7;
+        const step = Math.max(1, Math.round((len - 1) / (targetTicks - 1)));
+        const ticks = [];
+        for (let idx = 0; idx < len; idx += step) ticks.push(idx);
+        const last = len - 1;
+        if (ticks[ticks.length - 1] !== last) {
+            if (last - ticks[ticks.length - 1] < step * 0.45) {
+                ticks[ticks.length - 1] = last;
+            } else {
+                ticks.push(last);
+            }
+        }
+        return ticks;
+    };
+    const xTicks = getXTickIndices(data.length, isNarrow);
+
+    let svg = `<svg class="exchange-chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Biểu đồ lịch sử tỷ giá ${days} ngày">`;
     svg += `
       <defs>
-        <linearGradient id="krw-area-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#00b894" stop-opacity="0.20"/>
-          <stop offset="100%" stop-color="#00b894" stop-opacity="0.00"/>
+        <linearGradient id="ex-grad-krw" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${palette.krw.color}" stop-opacity="0.28"/>
+          <stop offset="68%" stop-color="${palette.krw.color}" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="${palette.krw.color}" stop-opacity="0"/>
         </linearGradient>
-        <linearGradient id="usd-area-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.20"/>
-          <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.00"/>
+        <linearGradient id="ex-grad-usd" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${palette.usd.color}" stop-opacity="0.28"/>
+          <stop offset="68%" stop-color="${palette.usd.color}" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="${palette.usd.color}" stop-opacity="0"/>
         </linearGradient>
-        <linearGradient id="usdkrw-area-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ff9f43" stop-opacity="0.20"/>
-          <stop offset="100%" stop-color="#ff9f43" stop-opacity="0.00"/>
+        <linearGradient id="ex-grad-usdKrw" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${palette.usdKrw.color}" stop-opacity="0.28"/>
+          <stop offset="68%" stop-color="${palette.usdKrw.color}" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="${palette.usdKrw.color}" stop-opacity="0"/>
         </linearGradient>
+        <filter id="ex-line-glow" x="-10%" y="-20%" width="120%" height="140%">
+          <feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity="0.16"/>
+        </filter>
       </defs>
     `;
 
-    // Horizontal Gridlines & Y-Axis Labels
-    for (let i = 0; i <= 4; i++) {
-        const pct = i / 4;
-        const valK = minKrw + pct * (maxKrw - minKrw);
-        const valU = minUsd + pct * (maxUsd - minUsd);
-        const yK = getY_KRW(valK);
+    const pointCoords = { krw: [], usd: [], usdKrw: [] };
 
-        svg += `<g class="exchange-chart-grid">
-            <line x1="${margin.left}" y1="${yK}" x2="${width - margin.right}" y2="${yK}" stroke="var(--border)" stroke-dasharray="3 3" opacity="0.6" />`;
+    if (isCompare) {
+        // Normalize all 3 currencies to % change from Day 0
+        const normSeries = {
+            krw: data.map(d => ((d.krw - data[0].krw) / data[0].krw) * 100),
+            usd: data.map(d => ((d.usd - data[0].usd) / data[0].usd) * 100),
+            usdKrw: data.map(d => ((d.usdKrw - data[0].usdKrw) / data[0].usdKrw) * 100)
+        };
+        const allPct = [...normSeries.krw, ...normSeries.usd, ...normSeries.usdKrw, 0];
+        let minP = Math.min(...allPct);
+        let maxP = Math.max(...allPct);
+        const spanP = Math.max(maxP - minP, 0.4);
+        minP -= spanP * 0.22;
+        maxP += spanP * 0.22;
+        const getY = v => margin.top + chartH - ((v - minP) / (maxP - minP)) * chartH;
 
-        if (showKRW) {
-            svg += `<text class="exchange-chart-label krw" x="${margin.left - 8}" y="${yK + 4}" text-anchor="end" font-size="10" fill="#00b894" font-weight="700">${valK.toFixed(2)}</text>`;
+        // Horizontal gridlines
+        for (let i = 0; i <= 4; i++) {
+            const val = minP + (i / 4) * (maxP - minP);
+            const y = getY(val);
+            svg += `<line x1="${margin.left}" y1="${y.toFixed(1)}" x2="${width - margin.right}" y2="${y.toFixed(1)}" stroke="${gridColor}" stroke-width="1" stroke-dasharray="3 4"/>`;
+            svg += `<text class="exchange-chart-label" x="${margin.left - 10}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${labelColor}">${val > 0 ? '+' : ''}${val.toFixed(2)}%</text>`;
         }
-        if (showUSD && !showUK) {
-            const yU = getY_USD(valU);
-            svg += `<text class="exchange-chart-label usd" x="${width - margin.right + 8}" y="${yU + 4}" text-anchor="start" font-size="10" fill="#3b82f6" font-weight="700">${fmtFull(Math.round(valU))}</text>`;
-        } else if (showUK) {
-            const valUK = minUk + pct * (maxUk - minUk);
-            const yUK = getY_UK(valUK);
-            svg += `<text class="exchange-chart-label usdkrw" x="${width - margin.right + 8}" y="${yUK + 4}" text-anchor="start" font-size="10" fill="#ff9f43" font-weight="700">${fmtFull(Math.round(valUK))}₩</text>`;
+
+        // 0% baseline
+        const yZero = getY(0);
+        svg += `<line x1="${margin.left}" y1="${yZero.toFixed(1)}" x2="${width - margin.right}" y2="${yZero.toFixed(1)}" stroke="${labelColor}" stroke-width="1" stroke-dasharray="5 4" opacity="0.45"/>`;
+
+        // X-axis labels
+        xTicks.forEach(idx => {
+            const x = getX(idx);
+            const parts = data[idx].date.split('-');
+            svg += `<text class="exchange-chart-label" x="${x.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="${labelColor}">${parts[2]}/${parts[1]}</text>`;
+        });
+
+        // Draw 3 smooth curves
+        ['krw', 'usd', 'usdKrw'].forEach(key => {
+            const pts = normSeries[key].map((v, idx) => ({ x: getX(idx), y: getY(v), pct: v }));
+            pointCoords[key] = pts;
+            const linePath = buildMonotonePath(pts);
+            const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(2)} ${(margin.top + chartH).toFixed(2)} L ${pts[0].x.toFixed(2)} ${(margin.top + chartH).toFixed(2)} Z`;
+
+            svg += `<path d="${areaPath}" fill="url(#ex-grad-${key})" opacity="0.55"/>`;
+            svg += `<path d="${linePath}" fill="none" stroke="${palette[key].color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#ex-line-glow)"/>`;
+
+            // End dot
+            const lastPt = pts[pts.length - 1];
+            svg += `<circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="4.5" fill="${palette[key].color}" stroke="${cardBg}" stroke-width="2.2"/>`;
+        });
+    } else {
+        // Single currency high-precision mode
+        const key = currentExchangeMode;
+        const cfg = palette[key];
+        const vals = data.map(d => d[key]);
+        const rawMin = Math.min(...vals);
+        const rawMax = Math.max(...vals);
+        const avgVal = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const minIdx = vals.indexOf(rawMin);
+        const maxIdx = vals.indexOf(rawMax);
+
+        let minY = rawMin;
+        let maxY = rawMax;
+        if (minY === maxY) {
+            const bump = key === 'krw' ? 0.5 : (key === 'usd' ? 100 : 15);
+            minY -= bump;
+            maxY += bump;
+        } else {
+            const pad = (maxY - minY) * 0.24;
+            minY -= pad;
+            maxY += pad;
         }
-        svg += `</g>`;
+        const getY = v => margin.top + chartH - ((v - minY) / (maxY - minY)) * chartH;
+
+        // Horizontal gridlines & left Y-axis labels
+        for (let i = 0; i <= 4; i++) {
+            const val = minY + (i / 4) * (maxY - minY);
+            const y = getY(val);
+            svg += `<line x1="${margin.left}" y1="${y.toFixed(1)}" x2="${width - margin.right}" y2="${y.toFixed(1)}" stroke="${gridColor}" stroke-width="1" stroke-dasharray="3 4"/>`;
+            svg += `<text class="exchange-chart-label" x="${margin.left - 10}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${labelColor}">${cfg.fmtAxis(val)}</text>`;
+        }
+
+        // X-axis dates
+        xTicks.forEach(idx => {
+            const x = getX(idx);
+            const parts = data[idx].date.split('-');
+            svg += `<text class="exchange-chart-label" x="${x.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="${labelColor}">${parts[2]}/${parts[1]}</text>`;
+        });
+
+        // Average reference line
+        const yAvg = getY(avgVal);
+        svg += `<line x1="${margin.left}" y1="${yAvg.toFixed(1)}" x2="${width - margin.right}" y2="${yAvg.toFixed(1)}" stroke="${cfg.color}" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.55"/>`;
+        svg += `<text class="exchange-chart-avg-tag" x="${width - margin.right + 6}" y="${(yAvg + 3.5).toFixed(1)}" fill="${cfg.color}">TB</text>`;
+
+        // Smooth monotone curve & gradient area
+        const pts = vals.map((v, idx) => ({ x: getX(idx), y: getY(v), val: v }));
+        pointCoords[key] = pts;
+        const linePath = buildMonotonePath(pts);
+        const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(2)} ${(margin.top + chartH).toFixed(2)} L ${pts[0].x.toFixed(2)} ${(margin.top + chartH).toFixed(2)} Z`;
+
+        svg += `<path d="${areaPath}" fill="url(#ex-grad-${key})"/>`;
+        svg += `<path d="${linePath}" fill="none" stroke="${cfg.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#ex-line-glow)"/>`;
+
+        // High & Low markers directly on curve (clamped so labels never clip)
+        const maxPt = pts[maxIdx];
+        const minPt = pts[minIdx];
+        const clampLabelX = x => Math.max(margin.left + 38, Math.min(width - margin.right - 38, x));
+        if (maxIdx !== minIdx) {
+            svg += `<circle cx="${maxPt.x.toFixed(1)}" cy="${maxPt.y.toFixed(1)}" r="4.5" fill="${cardBg}" stroke="${cfg.color}" stroke-width="2.4"/>`;
+            svg += `<text class="exchange-chart-extrema" x="${clampLabelX(maxPt.x).toFixed(1)}" y="${Math.max(margin.top - 6, maxPt.y - 10).toFixed(1)}" text-anchor="middle" fill="${cfg.color}">Cao ${cfg.fmtAxis(rawMax)}</text>`;
+
+            svg += `<circle cx="${minPt.x.toFixed(1)}" cy="${minPt.y.toFixed(1)}" r="4.5" fill="${cardBg}" stroke="${cfg.color}" stroke-width="2.4"/>`;
+            svg += `<text class="exchange-chart-extrema" x="${clampLabelX(minPt.x).toFixed(1)}" y="${Math.min(margin.top + chartH - 4, minPt.y + 18).toFixed(1)}" text-anchor="middle" fill="${labelColor}">Thấp ${cfg.fmtAxis(rawMin)}</text>`;
+        }
+
+        // Latest endpoint halo + pill tag
+        const lastPt = pts[pts.length - 1];
+        svg += `<circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="9" fill="${cfg.color}" opacity="0.16"/>`;
+        svg += `<circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="4.8" fill="${cfg.color}" stroke="${cardBg}" stroke-width="2.4"/>`;
+        svg += `<g class="exchange-latest-pill" transform="translate(${(width - margin.right + 6).toFixed(1)}, ${(lastPt.y - 10).toFixed(1)})">
+            <rect x="0" y="0" width="${isNarrow ? 50 : 66}" height="20" rx="6" fill="${cfg.color}"/>
+            <text x="${isNarrow ? 25 : 33}" y="13.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">${cfg.fmtAxis(vals[vals.length - 1])}</text>
+        </g>`;
     }
 
-    // Vertical Gridlines & X-axis Dates
-    const labelIndices = [0, 2, 4, 6, 8, 10, 12, 14];
-    labelIndices.forEach(idx => {
-        if (idx < data.length) {
-            const d = data[idx];
-            const x = getX(idx);
-            const parts = d.date.split('-');
-            const label = `${parts[2]}/${parts[1]}`;
-            svg += `<g class="exchange-chart-vgrid">
-                <line x1="${x}" y1="${margin.top}" x2="${x}" y2="${margin.top + chartH}" stroke="var(--border)" stroke-dasharray="2 4" opacity="0.3" />
-                <text class="exchange-chart-label" x="${x}" y="${height - 10}" text-anchor="middle" font-size="11" fill="var(--text-secondary)" font-weight="600">${label}</text>
-            </g>`;
+    // Dynamic hover crosshair & active dots
+    svg += `<line id="rateCrosshair" x1="0" y1="${margin.top}" x2="0" y2="${margin.top + chartH}" stroke="${labelColor}" stroke-width="1.2" stroke-dasharray="3 3" opacity="0" style="pointer-events:none; transition: opacity 0.12s ease;"/>`;
+    ['krw', 'usd', 'usdKrw'].forEach(key => {
+        if (isCompare || currentExchangeMode === key) {
+            svg += `<circle id="rateActiveHalo-${key}" cx="0" cy="0" r="10" fill="${palette[key].color}" opacity="0" style="pointer-events:none; transition: opacity 0.12s ease;"/>`;
+            svg += `<circle id="rateActiveDot-${key}" cx="0" cy="0" r="5" fill="${palette[key].color}" stroke="${cardBg}" stroke-width="2.5" opacity="0" style="pointer-events:none; transition: opacity 0.12s ease;"/>`;
         }
     });
 
-    // 1. Render KRW Path (Solid Green)
-    if (showKRW) {
-        let krwLinePoints = '';
-        let krwAreaPoints = `M ${getX(0)} ${margin.top + chartH} `;
-        data.forEach((d, idx) => {
-            const x = getX(idx);
-            const y = getY_KRW(d.krw);
-            krwLinePoints += `${idx === 0 ? 'M' : 'L'} ${x} ${y} `;
-            krwAreaPoints += `L ${x} ${y} `;
-        });
-        krwAreaPoints += `L ${getX(data.length - 1)} ${margin.top + chartH} Z`;
-
-        svg += `<path class="exchange-chart-area krw" fill="url(#krw-area-grad)" d="${krwAreaPoints}" />`;
-        svg += `<path class="exchange-chart-line krw" stroke="#00b894" stroke-width="2.5" fill="none" stroke-linecap="round" d="${krwLinePoints}" />`;
-    }
-
-    // 2. Render USD Path (Dashed Blue)
-    if (showUSD) {
-        let usdLinePoints = '';
-        let usdAreaPoints = `M ${getX(0)} ${margin.top + chartH} `;
-        data.forEach((d, idx) => {
-            const x = getX(idx);
-            const y = getY_USD(d.usd);
-            usdLinePoints += `${idx === 0 ? 'M' : 'L'} ${x} ${y} `;
-            usdAreaPoints += `L ${x} ${y} `;
-        });
-        usdAreaPoints += `L ${getX(data.length - 1)} ${margin.top + chartH} Z`;
-
-        svg += `<path class="exchange-chart-area usd" fill="url(#usd-area-grad)" d="${usdAreaPoints}" />`;
-        svg += `<path class="exchange-chart-line usd" stroke="#3b82f6" stroke-width="2.5" stroke-dasharray="6 3" fill="none" stroke-linecap="round" d="${usdLinePoints}" />`;
-    }
-
-    // 3. Render USD/KRW Path (Dotted Amber/Orange)
-    if (showUK) {
-        let ukLinePoints = '';
-        let ukAreaPoints = `M ${getX(0)} ${margin.top + chartH} `;
-        data.forEach((d, idx) => {
-            const x = getX(idx);
-            const y = getY_UK(d.usdKrw);
-            ukLinePoints += `${idx === 0 ? 'M' : 'L'} ${x} ${y} `;
-            ukAreaPoints += `L ${x} ${y} `;
-        });
-        ukAreaPoints += `L ${getX(data.length - 1)} ${margin.top + chartH} Z`;
-
-        svg += `<path class="exchange-chart-area usdkrw" fill="url(#usdkrw-area-grad)" d="${ukAreaPoints}" />`;
-        svg += `<path class="exchange-chart-line usdkrw" stroke="#ff9f43" stroke-width="2.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" d="${ukLinePoints}" />`;
-    }
-
-    // Crosshair reference line
-    svg += `<line id="rateCrosshair" x1="0" y1="${margin.top}" x2="0" y2="${margin.top + chartH}" stroke="var(--accent-primary)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0" style="transition: opacity 0.15s ease;" />`;
-
-    // Dots & interactive column trigger rects
-    const stepW = chartW / (data.length - 1);
-    data.forEach((d, idx) => {
-        const x = getX(idx);
-        const yK = getY_KRW(d.krw);
-        const yU = getY_USD(d.usd);
-        const yUK = getY_UK(d.usdKrw);
-
-        if (showKRW) {
-            svg += `<circle id="rateDot-krw-${idx}" class="exchange-chart-dot krw" cx="${x}" cy="${yK}" r="4" fill="#00b894" stroke="var(--bg-card)" stroke-width="2" style="transition: all 0.15s ease;" />`;
-        }
-        if (showUSD) {
-            svg += `<circle id="rateDot-usd-${idx}" class="exchange-chart-dot usd" cx="${x}" cy="${yU}" r="4" fill="#3b82f6" stroke="var(--bg-card)" stroke-width="2" style="transition: all 0.15s ease;" />`;
-        }
-        if (showUK) {
-            svg += `<circle id="rateDot-usdkrw-${idx}" class="exchange-chart-dot usdkrw" cx="${x}" cy="${yUK}" r="4" fill="#ff9f43" stroke="var(--bg-card)" stroke-width="2" style="transition: all 0.15s ease;" />`;
-        }
-
-        svg += `<rect x="${x - stepW / 2}" y="${margin.top}" width="${stepW}" height="${chartH}" fill="transparent" style="cursor:pointer;" 
-                   onmouseenter="highlightMultiRatePoint(${idx}, '${d.date}', ${d.krw}, ${d.usd}, ${d.usdKrw}, ${x}, ${yK}, ${yU}, ${yUK})" 
-                   onmousemove="highlightMultiRatePoint(${idx}, '${d.date}', ${d.krw}, ${d.usd}, ${d.usdKrw}, ${x}, ${yK}, ${yU}, ${yUK})" 
-                   onmouseleave="unhighlightMultiRatePoint(${idx})"
-                   ontouchstart="highlightMultiRatePoint(${idx}, '${d.date}', ${d.krw}, ${d.usd}, ${d.usdKrw}, ${x}, ${yK}, ${yU}, ${yUK})" />`;
-    });
+    // Single smooth interactive scrub overlay (works seamlessly for 15, 30, and 90 days)
+    svg += `<rect x="${margin.left}" y="${margin.top}" width="${chartW}" height="${chartH}" fill="transparent" style="cursor:crosshair;"
+        onmousemove="handleExchangeChartPointer(event)"
+        onmouseenter="handleExchangeChartPointer(event)"
+        onmouseleave="unhighlightMultiRatePoint()"
+        ontouchstart="handleExchangeChartPointer(event)"
+        ontouchmove="handleExchangeChartPointer(event)" />`;
 
     svg += `</svg>`;
+
+    _exchangeChartState = { data, pointCoords, palette, isCompare, mode: currentExchangeMode, width, height, margin, chartW };
 
     let tooltip = container.querySelector('.rate-tooltip');
     if (!tooltip) {
         tooltip = document.createElement('div');
         tooltip.className = 'rate-tooltip';
-        container.appendChild(tooltip);
     }
-
     container.innerHTML = svg;
     container.appendChild(tooltip);
 }
 
-window.highlightMultiRatePoint = function(idx, date, krw, usd, usdKrw, x, yK, yU, yUK) {
+window.renderExchangeRateChart = renderExchangeRateChart;
+
+window.handleExchangeChartPointer = function (event) {
     const container = document.getElementById('exchangeRateHistoryChart');
-    if (!container) return;
+    const st = _exchangeChartState;
+    if (!container || !st || !st.data.length) return;
+    const rect = container.getBoundingClientRect();
+    const clientX = event.touches && event.touches.length ? event.touches[0].clientX : event.clientX;
+    const relX = clientX - rect.left;
+    const ratio = (relX - st.margin.left) / st.chartW;
+    const idx = Math.max(0, Math.min(st.data.length - 1, Math.round(ratio * (st.data.length - 1))));
+    window.highlightMultiRatePoint(idx);
+};
+
+window.highlightMultiRatePoint = function (idx) {
+    const container = document.getElementById('exchangeRateHistoryChart');
+    const st = _exchangeChartState;
+    if (!container || !st || !st.data[idx]) return;
+
+    const d = st.data[idx];
+    const prev = idx > 0 ? st.data[idx - 1] : null;
     const tooltip = container.querySelector('.rate-tooltip');
     const crosshair = container.querySelector('#rateCrosshair');
-    
+
+    const activeKeys = st.isCompare ? ['krw', 'usd', 'usdKrw'] : [st.mode];
+    const primaryPt = st.pointCoords[activeKeys[0]]?.[idx];
+    if (!primaryPt) return;
+
     if (crosshair) {
-        crosshair.setAttribute('x1', x);
-        crosshair.setAttribute('x2', x);
-        crosshair.style.opacity = '1';
+        crosshair.setAttribute('x1', primaryPt.x);
+        crosshair.setAttribute('x2', primaryPt.x);
+        crosshair.style.opacity = '0.75';
     }
-    
-    const dotK = container.querySelector('#rateDot-krw-' + idx);
-    if (dotK) dotK.setAttribute('r', '6');
-    const dotU = container.querySelector('#rateDot-usd-' + idx);
-    if (dotU) dotU.setAttribute('r', '6');
-    const dotUK = container.querySelector('#rateDot-usdkrw-' + idx);
-    if (dotUK) dotUK.setAttribute('r', '6');
+
+    let minY = Infinity;
+    activeKeys.forEach(key => {
+        const pt = st.pointCoords[key]?.[idx];
+        if (!pt) return;
+        minY = Math.min(minY, pt.y);
+        const dot = container.querySelector(`#rateActiveDot-${key}`);
+        const halo = container.querySelector(`#rateActiveHalo-${key}`);
+        if (dot) {
+            dot.setAttribute('cx', pt.x);
+            dot.setAttribute('cy', pt.y);
+            dot.style.opacity = '1';
+        }
+        if (halo) {
+            halo.setAttribute('cx', pt.x);
+            halo.setAttribute('cy', pt.y);
+            halo.style.opacity = '0.2';
+        }
+    });
 
     if (tooltip) {
-        const parts = date.split('-');
-        const formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+        const parts = d.date.split('-');
+        const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        const formattedDate = `${dayNames[dt.getDay()]}, ${parts[2]}/${parts[1]}/${parts[0]}`;
+
+        const rowsHtml = activeKeys.map(key => {
+            const cfg = st.palette[key];
+            const curVal = d[key];
+            const prevVal = prev ? prev[key] : curVal;
+            const diff = curVal - prevVal;
+            const diffBadge = prev
+                ? `<span class="rt-diff ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${cfg.fmtDiff(diff)}</span>`
+                : `<span class="rt-diff">Ngày đầu</span>`;
+            const pct15 = st.isCompare
+                ? `<span class="rt-pct">${st.pointCoords[key][idx].pct >= 0 ? '+' : ''}${st.pointCoords[key][idx].pct.toFixed(2)}%</span>`
+                : '';
+            return `
+                <div class="rt-row">
+                    <span class="rt-label"><i class="dot-indicator ${key === 'usdKrw' ? 'usdkrw' : key}"></i>${cfg.short}</span>
+                    <span class="rt-val">${cfg.fmt(curVal)}</span>
+                    ${pct15 || diffBadge}
+                </div>
+            `;
+        }).join('');
+
         tooltip.innerHTML = `
-            <div class="rate-tooltip-date" style="font-weight:700; margin-bottom:5px; font-size:0.78rem; display:flex; align-items:center; gap:4px; opacity:0.9;">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-                <span>${formattedDate}</span>
-            </div>
-            <div class="rate-tooltip-val krw" style="color:#00b894; font-weight:700; font-size:0.8rem; display:flex; align-items:center; gap:5px;">
-                <span style="background:rgba(0,184,148,0.15); color:#00b894; padding:1px 5px; border-radius:4px; font-size:9px; font-weight:800;">KRW</span> 1 KRW = ${krw.toFixed(2)} ₫
-            </div>
-            <div class="rate-tooltip-val usd" style="color:#3b82f6; font-weight:700; font-size:0.8rem; margin-top:3px; display:flex; align-items:center; gap:5px;">
-                <span style="background:rgba(59,130,246,0.15); color:#3b82f6; padding:1px 5px; border-radius:4px; font-size:9px; font-weight:800;">USD</span> 1 USD = ${fmtFull(Math.round(usd))} ₫
-            </div>
-            <div class="rate-tooltip-val usdkrw" style="color:#ff9f43; font-weight:700; font-size:0.8rem; margin-top:3px; display:flex; align-items:center; gap:5px;">
-                <span style="background:rgba(255,159,67,0.15); color:#ff9f43; padding:1px 5px; border-radius:4px; font-size:9px; font-weight:800;">USD/KRW</span> 1 USD = ${fmtFull(Math.round(usdKrw))} ₩
-            </div>
+            <div class="rate-tooltip-date">${formattedDate}</div>
+            <div class="rate-tooltip-rows">${rowsHtml}</div>
         `;
-        
-        const rect = container.getBoundingClientRect();
-        let tooltipX = x - 80;
-        let tooltipY = Math.min(yK, yU, yUK) - 75;
-        
-        if (tooltipX < 10) tooltipX = 10;
-        if (tooltipX + 180 > rect.width) tooltipX = rect.width - 190;
-        if (tooltipY < 10) tooltipY = 10;
-        
-        tooltip.style.left = `${tooltipX}px`;
-        tooltip.style.top = `${tooltipY}px`;
+
+        const tipW = tooltip.offsetWidth || 210;
+        const tipH = tooltip.offsetHeight || 86;
+        let left = primaryPt.x + 14;
+        if (left + tipW > st.width - 8) {
+            left = primaryPt.x - tipW - 14;
+        }
+        left = Math.max(8, Math.min(left, st.width - tipW - 8));
+
+        let top = minY - tipH / 2;
+        top = Math.max(8, Math.min(top, st.height - tipH - 8));
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
         tooltip.style.opacity = '1';
     }
 };
 
-window.unhighlightMultiRatePoint = function(idx) {
+window.unhighlightMultiRatePoint = function () {
     const container = document.getElementById('exchangeRateHistoryChart');
     if (!container) return;
     const tooltip = container.querySelector('.rate-tooltip');
     const crosshair = container.querySelector('#rateCrosshair');
     if (crosshair) crosshair.style.opacity = '0';
     if (tooltip) tooltip.style.opacity = '0';
-    
-    const dotK = container.querySelector('#rateDot-krw-' + idx);
-    if (dotK) dotK.setAttribute('r', '4');
-    const dotU = container.querySelector('#rateDot-usd-' + idx);
-    if (dotU) dotU.setAttribute('r', '4');
-    const dotUK = container.querySelector('#rateDot-usdkrw-' + idx);
-    if (dotUK) dotUK.setAttribute('r', '4');
+    ['krw', 'usd', 'usdKrw'].forEach(key => {
+        const dot = container.querySelector(`#rateActiveDot-${key}`);
+        const halo = container.querySelector(`#rateActiveHalo-${key}`);
+        if (dot) dot.style.opacity = '0';
+        if (halo) halo.style.opacity = '0';
+    });
 };
 
 window.highlightDualRatePoint = window.highlightMultiRatePoint;
 window.unhighlightDualRatePoint = window.unhighlightMultiRatePoint;
 
-window.showRateTooltip = function(event, date, rate) { };
-window.hideRateTooltip = function() { };
+window.showRateTooltip = function (event, date, rate) { };
+window.hideRateTooltip = function () { };
 
 
 // Init (with optional ?demo=1 preview mode for instant UI showcase)

@@ -118,7 +118,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     setupThemeToggles();
 
-    const tabs = [...document.querySelectorAll('[data-view][role="tab"]')];
+    const tabs = [...document.querySelectorAll('.dock-tabs [data-view][role="tab"]')];
     const workspace = document.getElementById('workspace');
     const pageContent = document.getElementById('page-content');
     const status = document.getElementById('navigation-status');
@@ -195,6 +195,7 @@
     function circleY() { return panelY(position); }
 
     function measureLayout() {
+      if (document.getElementById('appWrapper')?.dataset.navMode === 'top' && !mobileDock.matches) return;
       const width = workspace.clientWidth;
       const height = workspace.clientHeight;
       if (width < 40 || height < 40) return;
@@ -642,6 +643,35 @@
       submenuItems.classList.add('has-moving-pill');
       submenuItems.replaceChildren(submenuPill, ...buttons);
       placeSubmenuPill(buttons.find(b => b.getAttribute('aria-current') === 'page') || buttons[0]);
+
+      // Also sync horizontal sub-chips for Topbar mode
+      const dualSubChips = document.getElementById('dualSubChips');
+      if (dualSubChips) {
+        const chips = entries.map(entry => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'subchip-btn';
+          if (entry.label === activeLabel) {
+            chip.classList.add('is-active');
+            chip.setAttribute('aria-current', 'page');
+          }
+          chip.innerHTML = `<img class="ui-icon" src="${iconPath(entry.icon)}" alt=""><span>${entry.label}</span>`;
+          chip.addEventListener('click', () => {
+            selectedChildren.set(view, entry.label);
+            dualSubChips.querySelectorAll('.subchip-btn').forEach(b => {
+              b.classList.remove('is-active');
+              b.removeAttribute('aria-current');
+            });
+            chip.classList.add('is-active');
+            chip.setAttribute('aria-current', 'page');
+            workspace.dataset.subview = entry.label;
+            setPageHeading(entry.label, iconPath(entry.icon));
+            entry.run?.();
+          });
+          return chip;
+        });
+        dualSubChips.replaceChildren(...chips);
+      }
     }
 
     function selectTab(tab, { moveFocus = false, triggerApp = true } = {}) {
@@ -665,6 +695,9 @@
 
       if (triggerApp && typeof window.switchTab === 'function') {
         window.switchTab(tab.dataset.view);
+      }
+      if (typeof syncDualTopbar === 'function') {
+        syncDualTopbar(tab.dataset.view, true);
       }
     }
 
@@ -776,16 +809,27 @@
     const layoutObserver = new ResizeObserver(measureLayout);
     layoutObserver.observe(workspace);
     if (accountMenu) layoutObserver.observe(accountMenu);
+    let resizeRaf = 0;
     window.addEventListener('resize', () => {
-      measureLayout();
-      moveTo(selectedTab);
-    });
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        if (dualNavMode === 'side' || mobileDock.matches) {
+          measureLayout();
+          moveTo(selectedTab);
+        } else {
+          syncDualTopbar(selectedTab.dataset.view, false);
+        }
+      });
+    }, { passive: true });
 
     window.SoftUINav = {
       syncTab(tabId) {
         const tab = tabs.find(t => t.dataset.view === tabId);
         if (!tab || tab === selectedTab) return;
         selectTab(tab, { triggerApp: false });
+      },
+      setNavMode(mode) {
+        applyDualNavMode(mode, { persist: true });
       },
       refreshLayout() {
         requestAnimationFrame(() => {
@@ -794,12 +838,137 @@
           settle();
           const currentBtn = submenuItems.querySelector('[aria-current="page"]');
           if (currentBtn) placeSubmenuPill(currentBtn, false);
+          syncDualTopbar(selectedTab.dataset.view, false);
         });
       },
     };
 
+    // ===== Dual Nav Mode Bridge (Original Liquid Left Dock <-> Clean Horizontal Topbar) =====
+    const appWrapperEl = document.getElementById('appWrapper');
+    const dualTopTabs = [...document.querySelectorAll('#dualTopTabs .dual-top-tab')];
+    const dualActivePill = document.getElementById('dualActivePill');
+    const dualTitleText = document.getElementById('dualPageTitleText');
+    const dualTitleIcon = document.getElementById('dualPageTitleIcon');
+    const toggleTopBtn = document.getElementById('navLayoutToggleTop');
+    const toggleSideBtn = document.getElementById('navLayoutToggleSide');
+    const dualAccMenu = document.getElementById('dualAccountMenu');
+    const dualAccToggle = document.getElementById('dualAccountToggle');
+    const dualAccDrop = document.getElementById('dualAccountDropdown');
+
+    let dualNavMode = 'top';
+    try {
+      const savedMode = localStorage.getItem('goz_nav_mode');
+      if (savedMode === 'side' || savedMode === 'top') dualNavMode = savedMode;
+    } catch {}
+
+    function placeDualPill(btn, animate = true) {
+      if (!dualActivePill || !btn) return;
+      const x = btn.offsetLeft;
+      const w = btn.offsetWidth;
+      if (!w) return;
+      if (!animate || motionReduced()) {
+        dualActivePill.style.transition = 'none';
+        dualActivePill.style.width = `${w}px`;
+        dualActivePill.style.transform = `translate3d(${x}px, 0, 0)`;
+        dualActivePill.style.opacity = '1';
+        void dualActivePill.offsetWidth;
+        dualActivePill.style.transition = '';
+      } else {
+        dualActivePill.style.width = `${w}px`;
+        dualActivePill.style.transform = `translate3d(${x}px, 0, 0)`;
+        dualActivePill.style.opacity = '1';
+      }
+    }
+
+    function syncDualTopbar(view, animate = true) {
+      const activeBtn = dualTopTabs.find(b => b.dataset.view === view) || dualTopTabs[0];
+      dualTopTabs.forEach(b => b.setAttribute('aria-selected', String(b === activeBtn)));
+      if (activeBtn) placeDualPill(activeBtn, animate);
+      if (dualTitleText && pageTitleText) dualTitleText.textContent = pageTitleText.textContent;
+      if (dualTitleIcon && pageTitleIcon) dualTitleIcon.src = pageTitleIcon.src;
+    }
+
+    function applyDualNavMode(mode, { persist = true, notify = false } = {}) {
+      dualNavMode = mode === 'side' ? 'side' : 'top';
+      if (appWrapperEl) appWrapperEl.dataset.navMode = dualNavMode;
+      if (persist) {
+        try { localStorage.setItem('goz_nav_mode', dualNavMode); } catch {}
+      }
+      if (notify && typeof window.showToast === 'function') {
+        window.showToast(dualNavMode === 'side' ? 'Đã chuyển sang Dock trái nguyên bản' : 'Đã chuyển sang Thanh ngang', 'success');
+      }
+      requestAnimationFrame(() => {
+        if (dualNavMode === 'side') {
+          measureLayout();
+          target = centerOf(selectedTab);
+          settle();
+          const currentBtn = submenuItems.querySelector('[aria-current="page"]');
+          if (currentBtn) placeSubmenuPill(currentBtn, false);
+        } else {
+          syncDualTopbar(selectedTab.dataset.view, false);
+        }
+        window.renderExchangeRateChart?.();
+        window.renderBudgetOverviewChart?.();
+      });
+    }
+
+    dualTopTabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const match = tabs.find(t => t.dataset.view === btn.dataset.view);
+        if (match) selectTab(match);
+      });
+    });
+
+    toggleTopBtn?.addEventListener('click', () => applyDualNavMode('side', { persist: true, notify: true }));
+    toggleSideBtn?.addEventListener('click', () => applyDualNavMode('top', { persist: true, notify: true }));
+
+    // Dual topbar account dropdown
+    dualAccToggle?.addEventListener('click', () => {
+      if (!dualAccDrop) return;
+      const open = dualAccDrop.hidden;
+      dualAccDrop.hidden = !open;
+      dualAccToggle.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('pointerdown', e => {
+      if (dualAccMenu && !dualAccMenu.contains(e.target) && dualAccDrop) {
+        dualAccDrop.hidden = true;
+        dualAccToggle?.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.getElementById('dual-open-settings')?.addEventListener('click', () => {
+      if (dualAccDrop) dualAccDrop.hidden = true;
+      const settingsTab = tabs.find(t => t.dataset.view === 'settings');
+      if (settingsTab) selectTab(settingsTab);
+    });
+    document.getElementById('dual-logout-btn')?.addEventListener('click', () => {
+      if (dualAccDrop) dualAccDrop.hidden = true;
+      if (typeof window.handleLogout === 'function') window.handleLogout();
+    });
+
+    // Mirror date & userName text into dual topbar
+    const mirrorText = (srcId, dstId) => {
+      const src = document.getElementById(srcId);
+      const dst = document.getElementById(dstId);
+      if (!src || !dst) return;
+      const sync = () => { dst.textContent = src.textContent; };
+      sync();
+      new MutationObserver(sync).observe(src, { childList: true, characterData: true, subtree: true });
+    };
+    mirrorText('currentDateDesktop', 'topDateText');
+    mirrorText('userName', 'topUserName');
+
+    const dualTabsEl = document.getElementById('dualTopTabs');
+    if (dualTabsEl) {
+      new ResizeObserver(() => {
+        if (dualNavMode === 'top' && !mobileDock.matches) {
+          syncDualTopbar(selectedTab.dataset.view, false);
+        }
+      }).observe(dualTabsEl);
+    }
+
     syncSubmenuMode();
     renderSubmenu(selectedTab);
+    applyDualNavMode(dualNavMode, { persist: false });
     measureLayout();
 
     // Sync accent buttons state

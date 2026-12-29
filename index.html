@@ -21,7 +21,7 @@
     <meta http-equiv="Expires" content="0">
     <script>
         (function() {
-            const CURRENT_VER = 'v58';
+            const CURRENT_VER = 'v66';
             if (localStorage.getItem('goz_app_ver') !== CURRENT_VER) {
                 localStorage.setItem('goz_app_ver', CURRENT_VER);
                 if ('caches' in window) {
@@ -35,15 +35,15 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=57">
+    <link rel="stylesheet" href="style.css?v=66">
     <link rel="stylesheet" href="softui/css/icons.css?v=57">
     <link rel="stylesheet" href="softui/css/theme.css?v=57">
     <link rel="stylesheet" href="softui/css/styles.css?v=57">
     <link rel="stylesheet" href="softui/css/app.css?v=57">
     <link rel="stylesheet" href="softui/css/selects.css?v=57">
     <link rel="stylesheet" href="softui/css/motion.css?v=57">
-    <link rel="stylesheet" href="softui/css/softui-goz.css?v=57">
-    <script src="softui/js/softui-nav.js?v=58"></script>
+    <link rel="stylesheet" href="softui/css/softui-goz.css?v=66">
+    <script src="softui/js/softui-nav.js?v=66"></script>
     <script src="softui/js/selects.js?v=58" defer></script>
     <script src="softui/js/motion.js?v=58" defer></script>
     <script src="softui/js/assets-realtime.js?v=58" defer></script>
@@ -140,8 +140,78 @@
         <p>Đang tải...</p>
     </div>
 
-    <div class="app-wrapper dashboard-shell" id="appWrapper" style="display:none">
-        <!-- SOFT UI LIQUID SVG DOCK -->
+    <div class="app-wrapper dashboard-shell" id="appWrapper" data-nav-mode="top" style="display:none">
+        <!-- HORIZONTAL PILL TOPBAR (Visible when data-nav-mode="top" on Desktop/Tablet) -->
+        <header class="dual-topbar" role="banner">
+            <button type="button" class="dual-brand" onclick="switchTab('overview')" title="Về Tổng quan">
+                <img src="logo.png" alt="goz PRO" width="34" height="34">
+                <span class="dual-brand-copy">
+                    <strong>goz PRO</strong>
+                    <span>Duhoc Mate</span>
+                </span>
+            </button>
+
+            <div class="dual-dock-wrap">
+                <nav class="dual-topdock" aria-label="Điều hướng ngang">
+                    <div class="dual-dock-tabs" id="dualTopTabs" role="tablist" aria-orientation="horizontal">
+                        <span class="dual-active-pill" id="dualActivePill" aria-hidden="true"></span>
+                        <button class="dual-top-tab" type="button" role="tab" aria-selected="true" data-view="overview" title="Tổng quan">
+                            <img class="ui-icon" src="softui/images/icons/nav-home.svg" alt="">
+                            <span>Tổng quan</span>
+                        </button>
+                        <button class="dual-top-tab" type="button" role="tab" aria-selected="false" data-view="assets" title="Quản lí tài sản & Đầu tư">
+                            <img class="ui-icon" src="softui/images/icons/wallet.svg" alt="">
+                            <span>Tài sản</span>
+                        </button>
+                        <button class="dual-top-tab" type="button" role="tab" aria-selected="false" data-view="budget" title="Ngân sách 12T">
+                            <img class="ui-icon" src="softui/images/icons/layers.svg" alt="">
+                            <span>Ngân sách</span>
+                        </button>
+                        <button class="dual-top-tab" type="button" role="tab" aria-selected="false" data-view="exchange" title="Lịch sử Tỷ giá">
+                            <img class="ui-icon" src="softui/images/icons/chart.svg" alt="">
+                            <span>Tỷ giá</span>
+                        </button>
+                        <button class="dual-top-tab" type="button" role="tab" aria-selected="false" data-view="settings" title="Cài đặt & Bảo mật">
+                            <img class="ui-icon" src="softui/images/icons/nav-settings.svg" alt="">
+                            <span>Cài đặt</span>
+                        </button>
+                    </div>
+                    <span class="dual-dock-divider" aria-hidden="true"></span>
+                    <button class="theme-toggle softui-theme-toggle dual-dock-theme" type="button" aria-label="Đổi giao diện sáng tối" aria-pressed="false" title="Đổi giao diện sáng tối">
+                        <span class="theme-icon-frame" aria-hidden="true">
+                            <img class="theme-icon theme-icon-sun" src="softui/images/icons/sun.svg" alt="">
+                            <img class="theme-icon theme-icon-moon" src="softui/images/icons/moon.svg" alt="">
+                        </span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="dual-topbar-right">
+                <div class="date-badge dual-date-badge"><i class="icon-svg" data-lucide="calendar-days"></i><span id="topDateText"></span></div>
+                <button class="nav-layout-toggle" id="navLayoutToggleTop" type="button" aria-label="Chuyển sang Dock trái nguyên bản" title="Chuyển sang Dock trái">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                        <line x1="9" y1="3" x2="9" y2="21"/>
+                    </svg>
+                </button>
+                <div class="account-menu dual-account-menu" id="dualAccountMenu">
+                    <button class="account-toggle" id="dualAccountToggle" type="button" aria-label="Menu tài khoản" aria-haspopup="menu" aria-expanded="false">
+                        <span class="account-avatar" aria-hidden="true"><img src="logo.png" alt="" width="34" height="34"></span>
+                        <span class="account-copy">
+                            <span class="account-greeting">Duhoc Mate</span>
+                            <span class="account-name" id="topUserName">Tài khoản</span>
+                        </span>
+                        <span class="account-chevron" aria-hidden="true"><img class="ui-icon" src="softui/images/icons/chevron-down.svg" alt=""></span>
+                    </button>
+                    <div class="account-dropdown glass-popover" id="dualAccountDropdown" role="menu" aria-label="Tùy chọn tài khoản" hidden>
+                        <button class="account-action" id="dual-open-settings" type="button" role="menuitem"><img class="ui-icon" src="softui/images/icons/settings.svg" alt=""><span>Cài đặt & Bảo mật</span></button>
+                        <button class="account-action account-logout" id="dual-logout-btn" type="button" role="menuitem"><img class="ui-icon" src="softui/images/icons/logout.svg" alt=""><span>Đăng xuất</span></button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ORIGINAL SOFT UI LIQUID SVG DOCK (Visible when data-nav-mode="side" or on Mobile) -->
         <div class="dock-position">
             <nav class="dock" aria-label="Điều hướng chính">
                 <svg class="dock-outline" viewBox="0 0 134 720" fill="none" aria-hidden="true">
@@ -186,7 +256,7 @@
             </nav>
         </div>
 
-        <!-- SOFT UI GLASS PANEL WORKSPACE -->
+        <!-- ORIGINAL SOFT UI GLASS PANEL WORKSPACE -->
         <div class="glass-panel" id="workspace" role="tabpanel" aria-labelledby="page-title" data-view="overview">
             <div class="panel-surface" aria-hidden="true"></div>
             <svg class="panel-outline" aria-hidden="true" fill="none">
@@ -212,6 +282,12 @@
 
             <div class="softui-header-meta">
                 <div class="date-badge desktop-date-badge"><i class="icon-svg" data-lucide="calendar-days"></i><span id="currentDateDesktop"></span></div>
+                <button class="nav-layout-toggle side-layout-toggle" id="navLayoutToggleSide" type="button" aria-label="Chuyển sang Thanh ngang" title="Chuyển sang Thanh ngang">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                        <line x1="3" y1="9" x2="21" y2="9"/>
+                    </svg>
+                </button>
                 <span id="currentDate" class="visually-hidden"></span>
             </div>
 
@@ -279,6 +355,15 @@
                     <div class="sub-menu-items" id="sub-menu-items"></div>
                 </div>
             </nav>
+
+            <!-- HORIZONTAL SUBBAR (Only visible in Topbar mode) -->
+            <div class="dual-workspace-subbar">
+                <div class="dual-subbar-title">
+                    <img class="ui-icon" id="dualPageTitleIcon" src="softui/images/icons/grid.svg" alt="">
+                    <span id="dualPageTitleText">Tổng quan</span>
+                </div>
+                <nav class="dual-subchips" id="dualSubChips" aria-label="Mục con nhanh"></nav>
+            </div>
 
             <section class="page-content" id="page-content" aria-label="Nội dung chính">
         <main class="main-content" role="main">
@@ -383,15 +468,6 @@
                             </div>
                         </article>
                     </div>
-                    <article class="financial-insight-card" id="financialInsightCard" aria-label="Gợi ý tài chính">
-                        <div class="financial-insight-icon"><i class="icon-svg" data-lucide="sparkles"></i></div>
-                        <div class="financial-insight-body">
-                            <div class="financial-insight-kicker">Gợi ý tài chính</div>
-                            <h2 id="financialInsightTitle">Chưa có dữ liệu</h2>
-                            <p id="financialInsightText">Nhập thu nhập và chi tiêu để nhận phân tích tự động.</p>
-                        </div>
-                        <div class="financial-insight-score" id="financialInsightScore">--</div>
-                    </article>
                 </section>
 
                 <!-- SAVINGS GOAL -->
@@ -562,10 +638,17 @@
             <!-- TAB 2: LỊCH SỬ TỶ GIÁ -->
             <div id="tab-exchange" class="tab-pane animate-tab-content">
                 <section class="panel exchange-chart-panel" aria-label="Lịch sử tỷ giá">
-                    <div class="panel-header" style="flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;">
-                        <h2 class="panel-title">Lịch sử Tỷ giá (15 ngày)</h2>
-                        <div class="exchange-legend-selector">
-                            <button class="exchange-mode-btn active" id="btnRateBoth" onclick="setExchangeRateMode('both')" title="Xem tất cả tỷ giá">
+                    <div class="panel-header exchange-panel-header">
+                        <div class="exchange-header-title">
+                            <h2 class="panel-title">Lịch sử Tỷ giá</h2>
+                            <div class="exchange-range-selector" role="tablist" aria-label="Chọn khoảng thời gian">
+                                <button type="button" class="exchange-range-btn active" id="btnDays15" onclick="setExchangeRateDays(15)">15 ngày</button>
+                                <button type="button" class="exchange-range-btn" id="btnDays30" onclick="setExchangeRateDays(30)">30 ngày</button>
+                                <button type="button" class="exchange-range-btn" id="btnDays90" onclick="setExchangeRateDays(90)">90 ngày</button>
+                            </div>
+                        </div>
+                        <div class="exchange-legend-selector" role="tablist" aria-label="Chọn cặp tiền tệ">
+                            <button class="exchange-mode-btn active" id="btnRateBoth" onclick="setExchangeRateMode('both')" title="So sánh tất cả tỷ giá">
                                 <span class="dot-indicator both"></span> <span>Tất cả</span>
                             </button>
                             <button class="exchange-mode-btn" id="btnRateKRW" onclick="setExchangeRateMode('krw')" title="Chỉ xem KRW/VND">
@@ -579,45 +662,69 @@
                             </button>
                         </div>
                     </div>
-                    
-                    <!-- Triple Currency Stats summary cards -->
+
+                    <!-- Interactive Triple Currency Summary Cards -->
                     <div class="exchange-stats-summary triple-currency-stats">
-                        <div class="exchange-stat-card krw-stat-card">
+                        <button type="button" class="exchange-stat-card krw-stat-card" data-rate-card="krw" onclick="setExchangeRateMode('krw')" title="Nhấn để xem biểu đồ KRW/VND">
                             <div class="stat-card-header">
-                                <span class="stat-flag"><span class="dot-indicator krw"></span> KRW/VND</span>
+                                <span class="stat-flag"><span class="dot-indicator krw"></span> KRW / VND</span>
+                                <span class="stat-delta-pill" id="krwHistoryDelta">0.00%</span>
                             </div>
                             <div class="stat-current-val" id="krwHistoryCurrent">-- ₫</div>
-                            <div class="stat-minmax-row">
-                                <span class="stat-badge max" title="Cao nhất 15 ngày"><i class="icon-svg" data-lucide="arrow-up-right"></i> <span id="krwHistoryMax">-- ₫</span></span>
-                                <span class="stat-badge min" title="Thấp nhất 15 ngày"><i class="icon-svg" data-lucide="arrow-down-right"></i> <span id="krwHistoryMin">-- ₫</span></span>
+                            <div class="stat-range-wrap" aria-hidden="true">
+                                <div class="stat-range-track">
+                                    <div class="stat-range-fill krw" id="krwRangeFill"></div>
+                                    <div class="stat-range-thumb krw" id="krwRangeThumb"></div>
+                                </div>
                             </div>
-                        </div>
+                            <div class="stat-minmax-row">
+                                <span class="stat-badge min" title="Thấp nhất 15 ngày">Thấp <strong id="krwHistoryMin">-- ₫</strong></span>
+                                <span class="stat-badge max" title="Cao nhất 15 ngày">Cao <strong id="krwHistoryMax">-- ₫</strong></span>
+                            </div>
+                        </button>
 
-                        <div class="exchange-stat-card usd-stat-card">
+                        <button type="button" class="exchange-stat-card usd-stat-card" data-rate-card="usd" onclick="setExchangeRateMode('usd')" title="Nhấn để xem biểu đồ USD/VND">
                             <div class="stat-card-header">
-                                <span class="stat-flag"><span class="dot-indicator usd"></span> USD/VND</span>
+                                <span class="stat-flag"><span class="dot-indicator usd"></span> USD / VND</span>
+                                <span class="stat-delta-pill" id="usdHistoryDelta">0.00%</span>
                             </div>
                             <div class="stat-current-val" id="usdHistoryCurrent">-- ₫</div>
-                            <div class="stat-minmax-row">
-                                <span class="stat-badge max" title="Cao nhất 15 ngày"><i class="icon-svg" data-lucide="arrow-up-right"></i> <span id="usdHistoryMax">-- ₫</span></span>
-                                <span class="stat-badge min" title="Thấp nhất 15 ngày"><i class="icon-svg" data-lucide="arrow-down-right"></i> <span id="usdHistoryMin">-- ₫</span></span>
+                            <div class="stat-range-wrap" aria-hidden="true">
+                                <div class="stat-range-track">
+                                    <div class="stat-range-fill usd" id="usdRangeFill"></div>
+                                    <div class="stat-range-thumb usd" id="usdRangeThumb"></div>
+                                </div>
                             </div>
-                        </div>
+                            <div class="stat-minmax-row">
+                                <span class="stat-badge min" title="Thấp nhất 15 ngày">Thấp <strong id="usdHistoryMin">-- ₫</strong></span>
+                                <span class="stat-badge max" title="Cao nhất 15 ngày">Cao <strong id="usdHistoryMax">-- ₫</strong></span>
+                            </div>
+                        </button>
 
-                        <div class="exchange-stat-card usdkrw-stat-card">
+                        <button type="button" class="exchange-stat-card usdkrw-stat-card" data-rate-card="usdKrw" onclick="setExchangeRateMode('usdKrw')" title="Nhấn để xem biểu đồ USD/KRW">
                             <div class="stat-card-header">
-                                <span class="stat-flag"><span class="dot-indicator usdkrw"></span> USD/KRW</span>
+                                <span class="stat-flag"><span class="dot-indicator usdkrw"></span> USD / KRW</span>
+                                <span class="stat-delta-pill" id="usdKrwHistoryDelta">0.00%</span>
                             </div>
                             <div class="stat-current-val" id="usdKrwHistoryCurrent">-- ₩</div>
-                            <div class="stat-minmax-row">
-                                <span class="stat-badge max" title="Cao nhất 15 ngày"><i class="icon-svg" data-lucide="arrow-up-right"></i> <span id="usdKrwHistoryMax">-- ₩</span></span>
-                                <span class="stat-badge min" title="Thấp nhất 15 ngày"><i class="icon-svg" data-lucide="arrow-down-right"></i> <span id="usdKrwHistoryMin">-- ₩</span></span>
+                            <div class="stat-range-wrap" aria-hidden="true">
+                                <div class="stat-range-track">
+                                    <div class="stat-range-fill usdkrw" id="usdKrwRangeFill"></div>
+                                    <div class="stat-range-thumb usdkrw" id="usdKrwRangeThumb"></div>
+                                </div>
                             </div>
-                        </div>
+                            <div class="stat-minmax-row">
+                                <span class="stat-badge min" title="Thấp nhất 15 ngày">Thấp <strong id="usdKrwHistoryMin">-- ₩</strong></span>
+                                <span class="stat-badge max" title="Cao nhất 15 ngày">Cao <strong id="usdKrwHistoryMax">-- ₩</strong></span>
+                            </div>
+                        </button>
                     </div>
 
-                    <!-- History line chart container -->
-                    <div class="exchange-chart-container-large" id="exchangeRateHistoryChart"></div>
+                    <!-- Recessed Chart Stage -->
+                    <div class="exchange-chart-stage">
+                        <div class="exchange-chart-meta" id="exchangeChartMeta"></div>
+                        <div class="exchange-chart-container-large" id="exchangeRateHistoryChart"></div>
+                    </div>
                 </section>
             </div>
 
@@ -931,7 +1038,7 @@
     <div class="toast" id="toast"></div>
     <script src="supabase.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script src="app.js?v=57"></script>
+    <script src="app.js?v=66"></script>
 </body>
 
 </html>
