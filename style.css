@@ -6224,26 +6224,34 @@ select.goal-currency-select option {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 4px;
+    gap: 6px;
     width: 100%;
 }
 
 .expense-cell-container .expense-input {
-    width: 95px;
-    flex-shrink: 0;
+    width: 100px;
+    flex: 0 0 100px;
 }
 
 .expense-pct-badge {
-    display: inline-block;
-    padding: 2px 5px;
-    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    min-width: 58px;
+    flex: 0 0 58px;
+    padding: 3px 4px;
+    border-radius: 6px;
     font-size: 0.7rem;
     font-weight: 800;
     line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transition: all 0.2s ease;
     font-family: 'Inter', sans-serif;
-    flex-shrink: 0;
 }
 
 .expense-pct-badge.safe {
