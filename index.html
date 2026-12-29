@@ -21,7 +21,7 @@
     <meta http-equiv="Expires" content="0">
     <script>
         (function() {
-            const CURRENT_VER = 'v67';
+            const CURRENT_VER = 'v68';
             if (localStorage.getItem('goz_app_ver') !== CURRENT_VER) {
                 localStorage.setItem('goz_app_ver', CURRENT_VER);
                 if ('caches' in window) {
@@ -42,7 +42,7 @@
     <link rel="stylesheet" href="softui/css/app.css?v=57">
     <link rel="stylesheet" href="softui/css/selects.css?v=57">
     <link rel="stylesheet" href="softui/css/motion.css?v=57">
-    <link rel="stylesheet" href="softui/css/softui-goz.css?v=66">
+    <link rel="stylesheet" href="softui/css/softui-goz.css?v=68">
     <script src="softui/js/softui-nav.js?v=66"></script>
     <script src="softui/js/selects.js?v=58" defer></script>
     <script src="softui/js/motion.js?v=58" defer></script>
@@ -516,7 +516,7 @@
                                 <button class="chart-zoom-btn" onclick="openChartFullscreen()" title="Phóng to"><i class="icon-svg" data-lucide="search"></i></button>
                             </div>
                         </div>
-                        <div class="budget-chart-container" id="budgetOverviewChart" onclick="openChartFullscreen()"></div>
+                        <div class="budget-chart-container" id="budgetOverviewChart"></div>
                     </div>
 
                     <!-- ALLOCATION CHART CARD -->
@@ -1038,7 +1038,7 @@
     <div class="toast" id="toast"></div>
     <script src="supabase.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script src="app.js?v=66"></script>
+    <script src="app.js?v=68"></script>
 </body>
 
 </html>

@@ -854,28 +854,50 @@ function animateVal(id, val) {
 }
 
 function showBudgetTooltip(event, monthIndex, income, expense, balance) {
+    const container = document.getElementById('budgetOverviewChart');
     const tooltip = document.getElementById('budgetChartTooltip');
-    if (!tooltip) return;
+    if (!tooltip || !container) return;
 
-    const savingsRate = income > 0 ? Math.round((balance / income) * 100) : 0;
+    const savingsRate = income > 0 ? Math.round((balance / income) * 100) : (expense > 0 ? -100 : 0);
+    const balClass = balance >= 0 ? 'pos' : 'neg';
     tooltip.innerHTML = `
-        <div class="budget-chart-tooltip-title">Tháng ${monthIndex + 1}</div>
-        <div><span>Thu nhập</span><strong>${fmtKRW(income)}</strong></div>
-        <div><span>Chi tiêu</span><strong>${fmtKRW(expense)}</strong></div>
-        <div><span>Còn lại</span><strong>${fmtKRW(balance)}</strong></div>
-        <div><span>Tỷ lệ tiết kiệm</span><strong>${Math.max(0, savingsRate)}%</strong></div>
+        <div class="bct-header">
+            <span class="bct-title">Tháng ${monthIndex + 1} / ${budgetYear}</span>
+            <span class="bct-rate ${balClass}">${savingsRate >= 0 ? '+' : ''}${savingsRate}%</span>
+        </div>
+        <div class="bct-rows">
+            <div class="bct-row"><span class="bct-lbl"><i class="bct-dot income"></i>Thu nhập</span><strong>${fmtKRW(income)}</strong></div>
+            <div class="bct-row"><span class="bct-lbl"><i class="bct-dot expense"></i>Chi tiêu</span><strong>${fmtKRW(expense)}</strong></div>
+            <div class="bct-row"><span class="bct-lbl"><i class="bct-dot balance"></i>Còn lại</span><strong class="${balClass}">${balance >= 0 ? '+' : ''}${fmtKRW(balance)}</strong></div>
+        </div>
     `;
 
-    const margin = 16;
-    const width = 218;
-    const left = Math.min(window.innerWidth - width - margin, event.clientX + 14);
-    const top = Math.max(margin, event.clientY - 18);
-    tooltip.style.left = `${Math.max(margin, left)}px`;
+    // Highlight active column band
+    container.querySelectorAll('.bcombo-col-hl').forEach(el => {
+        el.style.opacity = el.dataset.m === String(monthIndex) ? '1' : '0';
+    });
+
+    const stage = container.querySelector('.budget-combo-svg-wrap') || container;
+    const rect = stage.getBoundingClientRect();
+    const tipW = tooltip.offsetWidth || 215;
+    const tipH = tooltip.offsetHeight || 112;
+    let left = event.clientX - rect.left + 14;
+    if (left + tipW > rect.width - 8) left = event.clientX - rect.left - tipW - 14;
+    left = Math.max(8, Math.min(left, rect.width - tipW - 8));
+
+    let top = event.clientY - rect.top - tipH / 2;
+    top = Math.max(8, Math.min(top, rect.height - tipH - 8));
+
+    tooltip.style.left = `${left}px`;
     tooltip.style.top = `${top}px`;
     tooltip.classList.add('visible');
 }
 
 function hideBudgetTooltip() {
+    const container = document.getElementById('budgetOverviewChart');
+    if (container) {
+        container.querySelectorAll('.bcombo-col-hl').forEach(el => { el.style.opacity = '0'; });
+    }
     const tooltip = document.getElementById('budgetChartTooltip');
     if (tooltip) tooltip.classList.remove('visible');
 }
@@ -1472,14 +1494,41 @@ function legacyRenderBudgetOverviewChart() {
     </svg>`;
 }
 
+let _budgetChartScope = 'active'; // 'active' (months with data) | 'all' (12 months)
+let _budgetChartVisible = { income: true, expense: true, balance: true };
+let _budgetChartResizeObs = null;
+
+window.setBudgetChartScope = function (scope) {
+    _budgetChartScope = scope === 'all' ? 'all' : 'active';
+    renderBudgetOverviewChart();
+};
+
+window.toggleBudgetChartSeries = function (key) {
+    if (!['income', 'expense', 'balance'].includes(key)) return;
+    const activeCount = Object.values(_budgetChartVisible).filter(Boolean).length;
+    if (_budgetChartVisible[key] && activeCount <= 1) return; // keep at least 1 visible
+    _budgetChartVisible[key] = !_budgetChartVisible[key];
+    renderBudgetOverviewChart();
+};
+
 function renderBudgetOverviewChart() {
     const container = document.getElementById('budgetOverviewChart');
     if (!container) return;
 
-    const labels = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
-    const series = { income: [], expense: [], balance: [] };
+    if (!_budgetChartResizeObs && typeof ResizeObserver !== 'undefined') {
+        let raf = 0;
+        _budgetChartResizeObs = new ResizeObserver(() => {
+            if (!container.clientWidth) return;
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => renderBudgetOverviewChart());
+        });
+        _budgetChartResizeObs.observe(container);
+    }
+
+    const allLabels = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+    const allMonths = [];
     const allocations = { living: 0, reserve: 0, invest: 0 };
-    let hasData = false;
+    let lastDataIdx = -1;
 
     for (let m = 0; m < 12; m++) {
         const key = getBudgetKey(budgetYear, m);
@@ -1487,156 +1536,195 @@ function renderBudgetOverviewChart() {
         const inc = Number(bd.income || 0);
         const exp = Number(bd.expense || 0);
         const balance = inc - exp;
+        const hasVal = inc > 0 || exp > 0;
+        if (hasVal) lastDataIdx = m;
 
-        if (inc || exp) hasData = true;
         allocations.living += Math.round(inc * 0.40);
         allocations.reserve += Math.round(inc * 0.40);
         allocations.invest += Math.round(inc * 0.20);
-        series.income.push(inc);
-        series.expense.push(exp);
-        series.balance.push(balance);
+        allMonths.push({ idx: m, label: allLabels[m], income: inc, expense: exp, balance, hasVal });
     }
 
-    if (!hasData) {
+    if (lastDataIdx === -1) {
         container.innerHTML = `<div class="empty-state"><div class="empty-icon">${iconMarkup('chart-no-axes-combined')}</div><p>Nhập dữ liệu để xem biểu đồ</p></div>`;
         refreshIcons();
         return;
     }
 
-    const W = 920;
-    const H = 315;
-    const pad = { top: 22, right: 24, bottom: 38, left: 60 };
-    const cW = W - pad.left - pad.right;
-    const cH = H - pad.top - pad.bottom;
+    const activeEnd = Math.min(12, Math.max(lastDataIdx + 1, 5));
+    const displayMonths = _budgetChartScope === 'active' ? allMonths.slice(0, activeEnd) : allMonths;
+    const isDarkTheme = document.documentElement.dataset.theme === 'dark';
 
-    function getNiceMax(v) {
-        if (v <= 0) return 100;
-        const mag = Math.pow(10, Math.floor(Math.log10(v)));
-        const norm = v / mag;
+    const W = Math.max(container.clientWidth - 28 || 620, 320);
+    const H = 275;
+    const isNarrow = W < 440;
+    const pad = { top: 20, right: 16, bottom: 32, left: isNarrow ? 48 : 58 };
+    const cW = Math.max(160, W - pad.left - pad.right);
+    const cH = Math.max(120, H - pad.top - pad.bottom);
+
+    function getNiceStep(val) {
+        if (val <= 0) return 100000;
+        const mag = Math.pow(10, Math.floor(Math.log10(val)));
+        const norm = val / mag;
+        if (norm <= 1.2) return 1.2 * mag;
         if (norm <= 1.5) return 1.5 * mag;
         if (norm <= 2) return 2 * mag;
+        if (norm <= 2.5) return 2.5 * mag;
         if (norm <= 3) return 3 * mag;
+        if (norm <= 4) return 4 * mag;
         if (norm <= 5) return 5 * mag;
         if (norm <= 7.5) return 7.5 * mag;
         return 10 * mag;
     }
 
-    function getNiceMin(v) {
-        if (v >= 0) return 0;
-        return -getNiceMax(Math.abs(v));
-    }
-
-    const allVals = [...series.income, ...series.expense, ...series.balance];
-    const niceMax = getNiceMax(Math.max(...allVals, 1));
-    const niceMin = getNiceMin(Math.min(...allVals, 0));
-    const range = Math.max(1, niceMax - niceMin);
-    const zeroY = yPos(0);
-
-    function xPos(i) {
-        return pad.left + (i / 11) * cW;
-    }
-
-    function yPos(v) {
-        return pad.top + cH - ((v - niceMin) / range) * cH;
-    }
-
-    function pointFor(v, i) {
-        return { x: Number(xPos(i).toFixed(1)), y: Number(yPos(v).toFixed(1)) };
-    }
-
-    function areaPath(points) {
-        if (!points.length) return '';
-        const line = makeSmoothPath(points);
-        return `${line} L ${points[points.length - 1].x} ${zeroY.toFixed(1)} L ${points[0].x} ${zeroY.toFixed(1)} Z`;
-    }
-
-    let gridSvg = '';
-    for (let i = 0; i <= 5; i++) {
-        const val = Math.round(niceMin + (range / 5) * i);
-        const y = yPos(val);
-        const isZero = Math.abs(val) < range / 100;
-        gridSvg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" class="${isZero ? 'budget-flow-zero' : 'budget-flow-grid'}"/>`;
-        gridSvg += `<text x="${pad.left - 10}" y="${y + 4}" text-anchor="end" class="budget-flow-y-label">${fmtCompact(val)}</text>`;
-    }
-
-    const xLabels = labels.map((label, i) => (
-        `<text x="${xPos(i)}" y="${H - 10}" text-anchor="middle" class="budget-flow-x-label">${label}</text>`
-    )).join('');
-
-    const flowSeries = [
-        { key: 'income', cls: 'income', data: series.income },
-        { key: 'expense', cls: 'expense', data: series.expense },
-        { key: 'balance', cls: 'balance', data: series.balance },
-    ];
-
-    let shapesSvg = '';
-    let dotsSvg = '';
-    let labelsSvg = '';
-    let hitSvg = '';
-
-    flowSeries.forEach(cfg => {
-        const vals = cfg.data;
-        const points = vals.map((value, index) => pointFor(value, index));
-        const pathD = makeSmoothPath(points);
-
-        if (cfg.key !== 'balance') {
-            shapesSvg += `<path class="budget-flow-area budget-flow-area-${cfg.cls}" d="${areaPath(points)}"/>`;
-        }
-        shapesSvg += `<path class="budget-flow-line budget-flow-line-${cfg.cls}" d="${pathD}"/>`;
-
-        const nonZeroIndexes = vals.map((value, index) => value !== 0 ? index : -1).filter(index => index >= 0);
-        const latestIndex = nonZeroIndexes.length ? nonZeroIndexes[nonZeroIndexes.length - 1] : -1;
-        const peakIndex = vals.indexOf(Math.max(...vals));
-
-        for (let i = 0; i < vals.length; i++) {
-            if (vals[i] === 0 && !series.income[i] && !series.expense[i]) continue;
-            const point = points[i];
-            const isKeyPoint = i === latestIndex || (cfg.key === 'income' && i === peakIndex);
-            dotsSvg += `<circle cx="${point.x}" cy="${point.y}" r="${isKeyPoint ? 4.6 : 3.5}" class="budget-flow-dot budget-flow-dot-${cfg.cls}"/>`;
-            if (vals[i] !== 0) {
-                const labelY = cfg.key === 'balance' ? point.y + 16 : (cfg.key === 'expense' ? point.y - 8 : point.y - 12);
-                labelsSvg += `<text x="${Math.min(W - 34, Math.max(34, point.x))}" y="${Math.max(14, Math.min(H - 14, labelY))}" text-anchor="middle" class="budget-flow-value budget-flow-value-${cfg.cls}">${fmtCompact(vals[i])}</text>`;
-            }
-        }
+    const visibleVals = [0];
+    displayMonths.forEach(m => {
+        if (_budgetChartVisible.income) visibleVals.push(m.income);
+        if (_budgetChartVisible.expense) visibleVals.push(m.expense);
+        if (_budgetChartVisible.balance && m.hasVal) visibleVals.push(m.balance);
     });
 
-    let curMonthSvg = '';
-    if (budgetYear === new Date().getFullYear()) {
-        const cx = xPos(new Date().getMonth());
-        curMonthSvg = `<line x1="${cx}" y1="${pad.top}" x2="${cx}" y2="${pad.top + cH}" class="budget-flow-current"/>`;
+    const rawMax = Math.max(...visibleVals, 1);
+    const rawMin = Math.min(...visibleVals, 0);
+    const niceMax = getNiceStep(rawMax * 1.12);
+    const niceMin = rawMin < 0 ? -getNiceStep(Math.abs(rawMin) * 1.15) : 0;
+    const range = Math.max(1, niceMax - niceMin);
+
+    const yPos = v => pad.top + cH - ((v - niceMin) / range) * cH;
+    const zeroY = yPos(0);
+    const slotW = cW / displayMonths.length;
+    const slotCenter = i => pad.left + slotW * i + slotW / 2;
+
+    const gridColor = isDarkTheme ? 'rgba(148, 163, 184, 0.14)' : 'rgba(56, 88, 107, 0.12)';
+    const zeroColor = isDarkTheme ? 'rgba(148, 163, 184, 0.42)' : 'rgba(56, 88, 107, 0.36)';
+    const labelColor = isDarkTheme ? '#94a3b8' : '#52605a';
+    const cardBg = isDarkTheme ? '#1e2124' : '#eef1ee';
+    const colHlColor = isDarkTheme ? 'rgba(255, 255, 255, 0.045)' : 'rgba(56, 88, 107, 0.06)';
+    const incColor = isDarkTheme ? '#60a5fa' : '#2563eb';
+    const expColor = isDarkTheme ? '#fb7185' : '#e11d48';
+    const balColor = isDarkTheme ? '#34d399' : '#0d9488';
+
+    let gridSvg = '';
+    const tickCount = 4;
+    for (let i = 0; i <= tickCount; i++) {
+        const val = niceMin + (range / tickCount) * i;
+        const y = yPos(val);
+        gridSvg += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="${gridColor}" stroke-width="1" stroke-dasharray="3 4"/>`;
+        gridSvg += `<text x="${pad.left - 10}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${labelColor}" class="bcombo-axis-lbl">${fmtCompact(Math.round(val))}</text>`;
+    }
+    // Always draw crisp 0-baseline
+    gridSvg += `<line x1="${pad.left}" y1="${zeroY.toFixed(1)}" x2="${W - pad.right}" y2="${zeroY.toFixed(1)}" stroke="${zeroColor}" stroke-width="1.3"/>`;
+
+    // Bar dimensions
+    const showBothBars = _budgetChartVisible.income && _budgetChartVisible.expense;
+    const barGap = Math.max(3, Math.min(6, slotW * 0.08));
+    const maxBarW = showBothBars ? Math.min(22, (slotW * 0.66 - barGap) / 2) : Math.min(28, slotW * 0.46);
+    const barW = Math.max(6, maxBarW);
+    const barR = Math.min(5, barW / 2.2);
+
+    let colsHlSvg = '';
+    let barsSvg = '';
+    let xLabelsSvg = '';
+    let hitSvg = '';
+    const balancePts = [];
+
+    displayMonths.forEach((m, i) => {
+        const cx = slotCenter(i);
+        const slotLeft = pad.left + slotW * i;
+
+        colsHlSvg += `<rect class="bcombo-col-hl" data-m="${m.idx}" x="${(slotLeft + 2).toFixed(1)}" y="${pad.top}" width="${Math.max(4, slotW - 4).toFixed(1)}" height="${cH}" rx="8" fill="${colHlColor}" opacity="0"/>`;
+
+        if (_budgetChartVisible.income && m.income > 0) {
+            const x = showBothBars ? cx - barGap / 2 - barW : cx - barW / 2;
+            const yTop = yPos(m.income);
+            const h = Math.max(2, zeroY - yTop);
+            barsSvg += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${barR.toFixed(1)}" fill="url(#bcombo-inc-grad)"/>`;
+        }
+
+        if (_budgetChartVisible.expense && m.expense > 0) {
+            const x = showBothBars ? cx + barGap / 2 : cx - barW / 2;
+            const yTop = yPos(m.expense);
+            const h = Math.max(2, zeroY - yTop);
+            barsSvg += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${barR.toFixed(1)}" fill="url(#bcombo-exp-grad)"/>`;
+        }
+
+        if (_budgetChartVisible.balance && m.hasVal) {
+            balancePts.push({ x: cx, y: yPos(m.balance), val: m.balance, idx: m.idx });
+        }
+
+        xLabelsSvg += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="${labelColor}" class="bcombo-axis-lbl">${m.label}</text>`;
+
+        hitSvg += `<rect x="${slotLeft.toFixed(1)}" y="${pad.top}" width="${slotW.toFixed(1)}" height="${cH}" fill="transparent" style="cursor:pointer;"
+            onmousemove="showBudgetTooltip(event, ${m.idx}, ${m.income}, ${m.expense}, ${m.balance})"
+            onmouseenter="showBudgetTooltip(event, ${m.idx}, ${m.income}, ${m.expense}, ${m.balance})"
+            onmouseleave="hideBudgetTooltip()"
+            ontouchstart="showBudgetTooltip(event, ${m.idx}, ${m.income}, ${m.expense}, ${m.balance})"/>`;
+    });
+
+    let lineSvg = '';
+    if (_budgetChartVisible.balance && balancePts.length) {
+        const lineD = typeof buildMonotonePath === 'function' ? buildMonotonePath(balancePts) : makeSmoothPath(balancePts);
+        lineSvg += `<path d="${lineD}" fill="none" stroke="${balColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#bcombo-line-glow)"/>`;
+        balancePts.forEach(pt => {
+            const isNeg = pt.val < 0;
+            lineSvg += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.6" fill="${isNeg ? expColor : balColor}" stroke="${cardBg}" stroke-width="2.2"/>`;
+        });
     }
 
-    for (let index = 0; index < labels.length; index++) {
-        if (!series.income[index] && !series.expense[index]) continue;
-        const x = xPos(index);
-        hitSvg += `<circle cx="${x}" cy="${pad.top + cH / 2}" r="24" class="budget-flow-hit"
-            onmousemove="showBudgetTooltip(event, ${index}, ${series.income[index]}, ${series.expense[index]}, ${series.balance[index]})"
-            onmouseleave="hideBudgetTooltip()"></circle>`;
-    }
-
-    container.innerHTML = `<div class="budget-flow-chart">
-        <div class="budget-flow-legend">
-            <span class="income">Thu nhập</span>
-            <span class="expense">Chi tiêu</span>
-            <span class="balance">Còn lại</span>
+    const activeCountLabel = `T1–T${activeEnd}`;
+    container.innerHTML = `
+      <div class="budget-combo-stage">
+        <div class="budget-combo-toolbar">
+          <div class="budget-combo-legend" role="group" aria-label="Bật tắt dữ liệu">
+            <button type="button" class="bcombo-leg-btn ${_budgetChartVisible.income ? '' : 'is-off'}" onclick="toggleBudgetChartSeries('income')">
+              <span class="bct-dot income"></span><span>Thu nhập</span>
+            </button>
+            <button type="button" class="bcombo-leg-btn ${_budgetChartVisible.expense ? '' : 'is-off'}" onclick="toggleBudgetChartSeries('expense')">
+              <span class="bct-dot expense"></span><span>Chi tiêu</span>
+            </button>
+            <button type="button" class="bcombo-leg-btn ${_budgetChartVisible.balance ? '' : 'is-off'}" onclick="toggleBudgetChartSeries('balance')">
+              <span class="bct-dot balance"></span><span>Còn lại</span>
+            </button>
+          </div>
+          <div class="budget-combo-scope" role="tablist" aria-label="Phạm vi tháng">
+            <button type="button" class="bcombo-scope-btn ${_budgetChartScope === 'active' ? 'active' : ''}" onclick="setBudgetChartScope('active')">${activeCountLabel}</button>
+            <button type="button" class="bcombo-scope-btn ${_budgetChartScope === 'all' ? 'active' : ''}" onclick="setBudgetChartScope('all')">12 tháng</button>
+          </div>
         </div>
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" class="line-chart-svg budget-flow-svg" role="img" aria-label="Biểu đồ thu nhập, chi tiêu và còn lại theo tháng">
+        <div class="budget-combo-svg-wrap">
+          <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="budget-combo-svg" role="img" aria-label="Biểu đồ cột thu nhập chi tiêu và đường dòng tiền còn lại">
+            <defs>
+              <linearGradient id="bcombo-inc-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${incColor}" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="${incColor}" stop-opacity="0.48"/>
+              </linearGradient>
+              <linearGradient id="bcombo-exp-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${expColor}" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="${expColor}" stop-opacity="0.45"/>
+              </linearGradient>
+              <filter id="bcombo-line-glow" x="-10%" y="-20%" width="120%" height="140%">
+                <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity="0.2"/>
+              </filter>
+            </defs>
             ${gridSvg}
-            ${xLabels}
-            ${curMonthSvg}
-            ${shapesSvg}
-            ${dotsSvg}
-            ${labelsSvg}
+            ${colsHlSvg}
+            ${barsSvg}
+            ${lineSvg}
+            ${xLabelsSvg}
             ${hitSvg}
-        </svg>
-        <div class="budget-chart-tooltip" id="budgetChartTooltip"></div>
-        <div class="budget-flow-allocation">
-            <span>Sinh hoạt 40% <strong>${fmtCompact(allocations.living)}</strong></span>
-            <span>Dự phòng 40% <strong>${fmtCompact(allocations.reserve)}</strong></span>
-            <span>Đầu tư 20% <strong>${fmtCompact(allocations.invest)}</strong></span>
+          </svg>
+          <div class="budget-chart-tooltip" id="budgetChartTooltip"></div>
         </div>
-    </div>`;
+        <div class="budget-combo-alloc">
+          <span class="bcombo-alloc-pill"><i class="bct-dot expense"></i>Sinh hoạt 40% <strong>${fmtCompact(allocations.living)}</strong></span>
+          <span class="bcombo-alloc-pill"><i class="bct-dot reserve"></i>Dự phòng 40% <strong>${fmtCompact(allocations.reserve)}</strong></span>
+          <span class="bcombo-alloc-pill"><i class="bct-dot balance"></i>Đầu tư 20% <strong>${fmtCompact(allocations.invest)}</strong></span>
+        </div>
+      </div>
+    `;
 }
+
+window.renderBudgetOverviewChart = renderBudgetOverviewChart;
 
 // ===== Chart Fullscreen =====
 function openChartFullscreen() {

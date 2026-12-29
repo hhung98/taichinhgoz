@@ -4046,3 +4046,247 @@ body {
     gap: 6px;
   }
 }
+
+
+/* ==========================================================================
+   Rebuilt Monthly Overview Combo Chart (Grouped Bars + Net Flow Line, Soft UI)
+   ========================================================================== */
+
+.line-chart-card .budget-chart-container {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  cursor: default !important;
+}
+
+.budget-combo-stage {
+  padding: 14px 16px 12px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background: var(--recessed-background);
+  box-shadow: var(--well-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.budget-combo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+
+.budget-combo-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bcombo-leg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--raised-background);
+  box-shadow: var(--button-shadow);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 0.16s ease, box-shadow 0.16s ease;
+}
+.bcombo-leg-btn:hover {
+  box-shadow: var(--button-hover-shadow);
+}
+.bcombo-leg-btn.is-off {
+  opacity: 0.42;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bct-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.bct-dot.income { background: #2563eb; }
+.bct-dot.expense { background: #e11d48; }
+.bct-dot.balance { background: #0d9488; }
+.bct-dot.reserve { background: #d97706; }
+
+[data-theme="dark"] .bct-dot.income { background: #60a5fa; }
+[data-theme="dark"] .bct-dot.expense { background: #fb7185; }
+[data-theme="dark"] .bct-dot.balance { background: #34d399; }
+[data-theme="dark"] .bct-dot.reserve { background: #fbbf24; }
+
+.budget-combo-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--recessed-background);
+  box-shadow: var(--inset-shadow);
+}
+
+.bcombo-scope-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.bcombo-scope-btn.active {
+  background: var(--raised-background);
+  box-shadow: var(--button-shadow);
+  color: var(--accent);
+}
+
+.budget-combo-svg-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 260px;
+}
+
+.budget-combo-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.bcombo-axis-lbl {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bcombo-col-hl {
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+/* SoftUI Floating Tooltip */
+.budget-combo-svg-wrap .budget-chart-tooltip {
+  position: absolute !important;
+  min-width: 206px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--raised-background);
+  box-shadow: var(--overlay-shadow);
+  color: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 25;
+  transition: opacity 0.14s ease, left 0.08s ease-out, top 0.08s ease-out;
+}
+
+.budget-combo-svg-wrap .budget-chart-tooltip.visible {
+  opacity: 1;
+}
+
+.bct-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.bct-title {
+  font-size: 0.76rem;
+  font-weight: 750;
+  color: var(--ink);
+}
+.bct-rate {
+  font-size: 0.7rem;
+  font-weight: 750;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.bct-rate.pos {
+  background: var(--success-bg);
+  color: var(--success-ink);
+}
+.bct-rate.neg {
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}
+
+.bct-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.bct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+.bct-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.bct-row strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+.bct-row strong.pos { color: var(--success-ink); }
+.bct-row strong.neg { color: var(--danger-ink); }
+
+/* Allocation Pill Strip */
+.budget-combo-alloc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+}
+
+.bcombo-alloc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--raised-background);
+  box-shadow: var(--button-shadow);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.bcombo-alloc-pill strong {
+  color: var(--ink);
+  font-weight: 800;
+}
