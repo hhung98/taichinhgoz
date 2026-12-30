@@ -2033,8 +2033,70 @@ function showToast(msg, type = 'info') { const t = document.getElementById('toas
 // ===== PWA Service Worker & Auto-Update Engine =====
 let swRegistration = null;
 
+async function fetchRemoteAppVersion() {
+    try {
+        const res = await fetch(`index.html?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const html = await res.text();
+        const match = html.match(/CURRENT_VER\s*=\s*['"]([^'"]+)['"]/);
+        return match ? match[1] : null;
+    } catch {
+        return null;
+    }
+}
+
+async function applyHardPWAUpdate(newVer) {
+    showToast(`Phát hiện bản mới (${newVer})! Đang cập nhật...`, 'success');
+    try {
+        if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+    } catch {}
+    setTimeout(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('_upd', Date.now());
+        window.location.replace(url.toString());
+    }, 650);
+}
+
 function registerSW() {
-    if (!('serviceWorker' in navigator)) return;
+    const curVer = window.APP_VERSION || 'v72';
+    const verBadge = document.getElementById('appVersionBadge');
+    if (verBadge) verBadge.textContent = `${curVer} (Soft UI Dashboard Edition)`;
+
+    // Clean temporary _upd query param after reload
+    try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('_upd')) {
+            u.searchParams.delete('_upd');
+            window.history.replaceState({}, '', u.pathname + u.search + u.hash);
+        }
+    } catch {}
+
+    let lastRemoteCheck = 0;
+    const checkRemoteAndSW = async (reg) => {
+        if (!navigator.onLine) return;
+        if (reg) reg.update().catch(() => {});
+        const now = Date.now();
+        if (now - lastRemoteCheck < 30000) return;
+        lastRemoteCheck = now;
+        const remoteVer = await fetchRemoteAppVersion();
+        if (remoteVer && remoteVer !== curVer) {
+            applyHardPWAUpdate(remoteVer);
+        }
+    };
+
+    if (!('serviceWorker' in navigator)) {
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkRemoteAndSW(null);
+        });
+        return;
+    }
 
     // Listen for controllerchange: When a new SW takes over, auto-reload page to apply new code immediately
     let refreshing = false;
@@ -2044,44 +2106,36 @@ function registerSW() {
         showToast('Đã cập nhật phiên bản mới nhất! Đang tải lại...', 'success');
         setTimeout(() => {
             window.location.reload();
-        }, 1000);
+        }, 800);
     });
 
-    navigator.serviceWorker.register('sw.js?v=56').then(reg => {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
         swRegistration = reg;
 
-        // Check if an update is waiting right now
         if (reg.waiting) {
             promptSWUpdate(reg.waiting);
         }
 
-        // Listen for new service worker installation
         reg.addEventListener('updatefound', () => {
             const newWorker = reg.installing;
             if (!newWorker) return;
 
             newWorker.addEventListener('statechange', () => {
                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    // A new version was installed while the old worker was controlling the page
                     promptSWUpdate(newWorker);
                 }
             });
         });
 
-        // Trigger manual update check on focus & visibilitychange (Mobile PWA reopen)
-        const checkUpdate = () => {
-            if (navigator.onLine && reg) {
-                reg.update().catch(() => { });
-            }
-        };
-
+        // Trigger update check on Mobile PWA reopen & window focus
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') checkUpdate();
+            if (document.visibilityState === 'visible') checkRemoteAndSW(reg);
         });
-        window.addEventListener('focus', checkUpdate);
+        window.addEventListener('focus', () => checkRemoteAndSW(reg));
 
-        // Check update every 10 minutes in background
-        setInterval(checkUpdate, 10 * 60 * 1000);
+        // Check update on startup + every 5 minutes in background
+        setTimeout(() => checkRemoteAndSW(reg), 2500);
+        setInterval(() => checkRemoteAndSW(reg), 5 * 60 * 1000);
     }).catch(err => {
         console.warn('PWA SW registration failed:', err);
     });
@@ -2096,31 +2150,41 @@ function promptSWUpdate(worker) {
 
 // Manual Check Update for Settings Tab Button
 async function checkPWAUpdateManual() {
+    const curVer = window.APP_VERSION || 'v72';
     const btn = document.getElementById('checkUpdateBtn');
     const statusEl = document.getElementById('updateStatusText');
     if (btn) btn.disabled = true;
     if (statusEl) statusEl.textContent = 'Đang kiểm tra máy chủ...';
 
-    if (!('serviceWorker' in navigator) || !swRegistration) {
-        showToast('Trình duyệt không hỗ trợ Service Worker', 'info');
-        if (btn) btn.disabled = false;
-        if (statusEl) statusEl.textContent = 'Không hỗ trợ PWA';
-        return;
-    }
-
     try {
         showToast('Đang kiểm tra bản cập nhật...', 'info');
-        const updateReg = await swRegistration.update();
-        if (!updateReg.installing && !updateReg.waiting) {
-            showToast('Bạn đang sử dụng phiên bản mới nhất! (v33)', 'success');
-            if (statusEl) statusEl.textContent = 'Đã là bản mới nhất (v33)';
+        const remoteVer = await fetchRemoteAppVersion();
+        if (remoteVer && remoteVer !== curVer) {
+            if (statusEl) statusEl.textContent = `Đang tải bản mới (${remoteVer})...`;
+            await applyHardPWAUpdate(remoteVer);
+            return;
         }
+
+        if ('serviceWorker' in navigator && swRegistration) {
+            const updateReg = await swRegistration.update();
+            if (updateReg.waiting) {
+                promptSWUpdate(updateReg.waiting);
+                return;
+            }
+            if (updateReg.installing) {
+                if (statusEl) statusEl.textContent = 'Đang cài đặt bản cập nhật mới...';
+                return;
+            }
+        }
+
+        showToast(`Bạn đang sử dụng phiên bản mới nhất! (${curVer})`, 'success');
+        if (statusEl) statusEl.textContent = `Đã là bản mới nhất (${curVer})`;
     } catch (err) {
         console.error('Update check error:', err);
         showToast('Lỗi khi kiểm tra cập nhật. Hãy thử lại!', 'error');
         if (statusEl) statusEl.textContent = 'Không thể kiểm tra';
     } finally {
-        if (btn) setTimeout(() => { btn.disabled = false; }, 1500);
+        if (btn) setTimeout(() => { btn.disabled = false; }, 1200);
     }
 }
 

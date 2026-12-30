@@ -21,32 +21,33 @@
     <meta http-equiv="Expires" content="0">
     <script>
         (function() {
-            const CURRENT_VER = 'v71';
-            if (localStorage.getItem('goz_app_ver') !== CURRENT_VER) {
+            const CURRENT_VER = 'v72';
+            window.APP_VERSION = CURRENT_VER;
+            const prevVer = localStorage.getItem('goz_app_ver');
+            if (prevVer && prevVer !== CURRENT_VER) {
                 localStorage.setItem('goz_app_ver', CURRENT_VER);
                 if ('caches' in window) {
-                    caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+                    caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
                 }
-                if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
-                }
+            } else if (!prevVer) {
+                localStorage.setItem('goz_app_ver', CURRENT_VER);
             }
         })();
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=69">
+    <link rel="stylesheet" href="style.css?v=72">
     <link rel="stylesheet" href="softui/css/icons.css?v=57">
     <link rel="stylesheet" href="softui/css/theme.css?v=57">
     <link rel="stylesheet" href="softui/css/styles.css?v=57">
     <link rel="stylesheet" href="softui/css/app.css?v=57">
     <link rel="stylesheet" href="softui/css/selects.css?v=57">
     <link rel="stylesheet" href="softui/css/motion.css?v=57">
-    <link rel="stylesheet" href="softui/css/softui-goz.css?v=71">
-    <script src="softui/js/softui-nav.js?v=66"></script>
+    <link rel="stylesheet" href="softui/css/softui-goz.css?v=72">
+    <script src="softui/js/softui-nav.js?v=72"></script>
     <script src="softui/js/selects.js?v=58" defer></script>
     <script src="softui/js/motion.js?v=58" defer></script>
-    <script src="softui/js/assets-realtime.js?v=70" defer></script>
+    <script src="softui/js/assets-realtime.js?v=72" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebApplication","name":"Dashboard Tài Chính","description":"Ứng dụng quản lý thu nhập và chi tiêu cá nhân thông minh","applicationCategory":"FinanceApplication"}
@@ -843,7 +844,7 @@
                                 <div class="settings-option">
                                     <div class="settings-option-text">
                                         <h4>Phiên bản & Cập nhật PWA</h4>
-                                        <p>Phiên bản: <strong>v57 (Soft UI Dashboard Edition)</strong></p>
+                                        <p>Phiên bản: <strong id="appVersionBadge">v72 (Soft UI Dashboard Edition)</strong></p>
                                         <p class="update-status-sub" id="updateStatusText">Ứng dụng tự động tải bản mới khi đẩy code lên Git.</p>
                                     </div>
                                     <div class="settings-option-control">
@@ -1036,9 +1037,9 @@
     </div>
 
     <div class="toast" id="toast"></div>
-    <script src="supabase.js?v=70"></script>
+    <script src="supabase.js?v=72"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script src="app.js?v=71"></script>
+    <script src="app.js?v=72"></script>
 </body>
 
 </html>

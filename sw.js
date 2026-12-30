@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finance-dashboard-v58';
+const CACHE_NAME = 'finance-dashboard-v72';
 const ASSETS = [
     './',
     'index.html',
@@ -64,11 +64,11 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Same-origin assets (HTML, JS, CSS, JSON, local images): Network-First
+    // Same-origin assets (HTML, JS, CSS, JSON, local images): Network-First bypassing HTTP cache
     // This ensures whenever new code is pushed to git/hosting, online devices ALWAYS get the latest code immediately!
     if (url.origin === location.origin) {
         event.respondWith(
-            fetch(request)
+            fetch(request, { cache: 'no-cache' })
                 .then(networkResponse => {
                     if (networkResponse && networkResponse.status === 200) {
                         const responseClone = networkResponse.clone();
