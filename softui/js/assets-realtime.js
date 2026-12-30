@@ -372,10 +372,25 @@
       .map(([monthKey, netWorthVND]) => ({ monthKey, netWorthVND }));
   }
 
+  let netWorthResizeObs = null;
+  let lastNetWorthCombinedVND = 0;
+
   function renderNetWorthHistoryChart(currentCombinedVND) {
     const host = document.getElementById('netWorthHistoryChart');
     const badge = document.getElementById('netWorthGrowthBadge');
     if (!host) return;
+    lastNetWorthCombinedVND = currentCombinedVND;
+
+    if (!netWorthResizeObs && typeof ResizeObserver !== 'undefined') {
+      let nwRaf = 0;
+      netWorthResizeObs = new ResizeObserver(() => {
+        const w = host.clientWidth;
+        if (!w || Math.abs(w - (host._lastRenderW || 0)) < 4) return;
+        cancelAnimationFrame(nwRaf);
+        nwRaf = requestAnimationFrame(() => renderNetWorthHistoryChart(lastNetWorthCombinedVND));
+      });
+      netWorthResizeObs.observe(host);
+    }
 
     const series = getNetWorthSeries(currentCombinedVND);
     if (!series.length) {
@@ -405,7 +420,9 @@
     const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(56,88,107,0.12)';
     const cardBg = isDark ? '#1e2124' : '#eef1ee';
 
-    const W = Math.max(host.clientWidth - 8 || 380, 260);
+    const hostW = host.clientWidth;
+    if (hostW > 0) host._lastRenderW = hostW;
+    const W = hostW > 0 ? Math.max(hostW - 12, 260) : 520;
     const H = 172;
     const pad = { top: 20, right: 20, bottom: 26, left: 52 };
     const cW = Math.max(120, W - pad.left - pad.right);

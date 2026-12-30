@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Rebuilt Exchange Rate History Panel & Smooth Chart (Soft UI)
    ========================================================================== */
 
@@ -851,8 +851,44 @@
 .networth-svg {
   display: block;
   width: 100%;
-  height: auto;
+  height: 172px;
   overflow: visible;
+}
+
+/* Exchange Rate Timeframe Selector (15 / 30 / 90 days) */
+.exchange-range-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--recessed-background);
+  box-shadow: var(--inset-shadow);
+}
+
+.exchange-range-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.exchange-range-btn:hover {
+  color: var(--ink);
+}
+
+.exchange-range-btn.active {
+  background: var(--raised-background);
+  box-shadow: var(--button-shadow);
+  color: var(--accent);
 }
 
 .networth-hint {
