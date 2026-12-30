@@ -72,15 +72,19 @@
     display: none !important;
   }
 
-  /* Show clean Horizontal Topbar */
+  /* Show clean Horizontal Topbar (zero overlap at any desktop width) */
   #appWrapper[data-nav-mode="top"]>.dual-topbar {
-    display: grid;
-    grid-template-columns: minmax(140px, 1fr) auto minmax(140px, 1fr);
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 14px;
     flex: 0 0 auto;
     position: relative;
     z-index: 40;
+  }
+
+  .dual-topbar-spacer {
+    display: none;
   }
 
   .dual-brand {
