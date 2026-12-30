@@ -21,7 +21,7 @@
     <meta http-equiv="Expires" content="0">
     <script>
         (function() {
-            const CURRENT_VER = 'v72';
+            const CURRENT_VER = 'v73';
             window.APP_VERSION = CURRENT_VER;
             const prevVer = localStorage.getItem('goz_app_ver');
             if (prevVer && prevVer !== CURRENT_VER) {
@@ -36,18 +36,18 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=72">
+    <link rel="stylesheet" href="style.css?v=73">
     <link rel="stylesheet" href="softui/css/icons.css?v=57">
     <link rel="stylesheet" href="softui/css/theme.css?v=57">
     <link rel="stylesheet" href="softui/css/styles.css?v=57">
     <link rel="stylesheet" href="softui/css/app.css?v=57">
     <link rel="stylesheet" href="softui/css/selects.css?v=57">
     <link rel="stylesheet" href="softui/css/motion.css?v=57">
-    <link rel="stylesheet" href="softui/css/softui-goz.css?v=72">
-    <script src="softui/js/softui-nav.js?v=72"></script>
+    <link rel="stylesheet" href="softui/css/softui-goz.css?v=73">
+    <script src="softui/js/softui-nav.js?v=73"></script>
     <script src="softui/js/selects.js?v=58" defer></script>
     <script src="softui/js/motion.js?v=58" defer></script>
-    <script src="softui/js/assets-realtime.js?v=72" defer></script>
+    <script src="softui/js/assets-realtime.js?v=73" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebApplication","name":"Dashboard Tài Chính","description":"Ứng dụng quản lý thu nhập và chi tiêu cá nhân thông minh","applicationCategory":"FinanceApplication"}
@@ -144,13 +144,7 @@
     <div class="app-wrapper dashboard-shell" id="appWrapper" data-nav-mode="top" style="display:none">
         <!-- HORIZONTAL PILL TOPBAR (Visible when data-nav-mode="top" on Desktop/Tablet) -->
         <header class="dual-topbar" role="banner">
-            <button type="button" class="dual-brand" onclick="switchTab('overview')" title="Về Tổng quan">
-                <img src="logo.png" alt="goz PRO" width="34" height="34">
-                <span class="dual-brand-copy">
-                    <strong>goz PRO</strong>
-                    <span>Duhoc Mate</span>
-                </span>
-            </button>
+            <div class="dual-topbar-spacer" aria-hidden="true"></div>
 
             <div class="dual-dock-wrap">
                 <nav class="dual-topdock" aria-label="Điều hướng ngang">
@@ -346,13 +340,6 @@
                     </g>
                 </svg>
                 <div class="sub-menu-content">
-                    <div class="softui-brand-pill">
-                        <img src="logo.png" alt="Goz PRO">
-                        <div>
-                            <strong>goz PRO</strong>
-                            <span>Tài chính cá nhân</span>
-                        </div>
-                    </div>
                     <div class="sub-menu-items" id="sub-menu-items"></div>
                 </div>
             </nav>
@@ -844,7 +831,7 @@
                                 <div class="settings-option">
                                     <div class="settings-option-text">
                                         <h4>Phiên bản & Cập nhật PWA</h4>
-                                        <p>Phiên bản: <strong id="appVersionBadge">v72 (Soft UI Dashboard Edition)</strong></p>
+                                        <p>Phiên bản: <strong id="appVersionBadge">v73 (Soft UI Dashboard Edition)</strong></p>
                                         <p class="update-status-sub" id="updateStatusText">Ứng dụng tự động tải bản mới khi đẩy code lên Git.</p>
                                     </div>
                                     <div class="settings-option-control">
@@ -1037,9 +1024,9 @@
     </div>
 
     <div class="toast" id="toast"></div>
-    <script src="supabase.js?v=72"></script>
+    <script src="supabase.js?v=73"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script src="app.js?v=72"></script>
+    <script src="app.js?v=73"></script>
 </body>
 
 </html>

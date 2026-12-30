@@ -91,39 +91,76 @@ async function saveBudget(year, month, income, expense) {
 async function loadGoals() {
     const { data, error } = await supabaseClient
         .from('savings_goals')
-        .select('id, name, amount_krw, months_duration, created_at')
+        .select('id, name, amount_krw, amount_vnd, currency, target_amount, months_duration, created_at')
         .eq('user_id', currentUser.id)
         .order('created_at', { ascending: true });
     if (error) throw error;
-    return data.map(g => ({
-        id: g.id,
-        name: g.name,
-        amountKRW: Number(g.amount_krw),
-        months: g.months_duration ? Number(g.months_duration) : 0,
-        createdAt: g.created_at
-    }));
+    return data.map(g => {
+        const curr = g.currency === 'VND' ? 'VND' : 'KRW';
+        const vndVal = g.amount_vnd !== null && g.amount_vnd !== undefined
+            ? Number(g.amount_vnd)
+            : (curr === 'VND' && g.target_amount ? Number(g.target_amount) : undefined);
+        const krwVal = g.amount_krw !== null && g.amount_krw !== undefined
+            ? Number(g.amount_krw)
+            : (curr === 'KRW' && g.target_amount ? Number(g.target_amount) : 0);
+        return {
+            id: g.id,
+            name: g.name,
+            currency: curr,
+            amountKRW: krwVal,
+            amountVND: vndVal,
+            hasDbCurrency: Boolean(g.currency),
+            months: g.months_duration ? Number(g.months_duration) : 0,
+            createdAt: g.created_at
+        };
+    });
 }
 
-async function saveGoal(name, amountKRW, months) {
+async function saveGoal(name, amountKRW, months, currency = 'KRW', amountVND = null) {
     const monthsVal = (months && Number(months) > 0) ? Number(months) : 0;
+    const curr = currency === 'VND' ? 'VND' : 'KRW';
+    const targetAmt = curr === 'VND' ? Number(amountVND || 0) : Number(amountKRW || 0);
     const { data, error } = await supabaseClient
         .from('savings_goals')
         .insert({
             user_id: currentUser.id,
             name,
-            amount_krw: amountKRW,
+            currency: curr,
+            amount_krw: Math.round(Number(amountKRW || 0)),
+            amount_vnd: amountVND !== null && amountVND !== undefined ? Math.round(Number(amountVND)) : null,
+            target_amount: targetAmt,
             months_duration: monthsVal
         })
-        .select()
+        .select('id, name, amount_krw, amount_vnd, currency, target_amount, months_duration, created_at')
         .single();
     if (error) throw error;
     return {
         id: data.id,
         name: data.name,
-        amountKRW: Number(data.amount_krw),
+        currency: data.currency === 'VND' ? 'VND' : 'KRW',
+        amountKRW: Number(data.amount_krw || 0),
+        amountVND: data.amount_vnd !== null && data.amount_vnd !== undefined ? Number(data.amount_vnd) : amountVND,
+        hasDbCurrency: true,
         months: data.months_duration ? Number(data.months_duration) : 0,
         createdAt: data.created_at
     };
+}
+
+async function updateGoalCurrencyInDB(goalId, currency, amountKRW, amountVND) {
+    if (!currentUser) return;
+    const curr = currency === 'VND' ? 'VND' : 'KRW';
+    const targetAmt = curr === 'VND' ? Number(amountVND || 0) : Number(amountKRW || 0);
+    const { error } = await supabaseClient
+        .from('savings_goals')
+        .update({
+            currency: curr,
+            amount_krw: Math.round(Number(amountKRW || 0)),
+            amount_vnd: amountVND !== null && amountVND !== undefined ? Math.round(Number(amountVND)) : null,
+            target_amount: targetAmt
+        })
+        .eq('id', goalId)
+        .eq('user_id', currentUser.id);
+    if (error) throw error;
 }
 
 async function deleteGoalFromDB(goalId) {
@@ -262,6 +299,7 @@ window.loadBudgets = loadBudgets;
 window.saveBudget = saveBudget;
 window.loadGoals = loadGoals;
 window.saveGoal = saveGoal;
+window.updateGoalCurrencyInDB = updateGoalCurrencyInDB;
 window.deleteGoalFromDB = deleteGoalFromDB;
 window.getProfile = getProfile;
 window.loadPortfolioAssets = loadPortfolioAssets;

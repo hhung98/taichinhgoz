@@ -997,6 +997,10 @@ function enrichGoalsWithMeta(goals) {
     const metas = getGoalsMetaMap();
     return goals.map(g => {
         const meta = metas[g.id];
+        // DB currency & locked amount take priority; only use localStorage meta for legacy rows missing DB amount_vnd
+        if (g.hasDbCurrency && (g.currency === 'KRW' || (g.currency === 'VND' && g.amountVND !== undefined))) {
+            return g;
+        }
         if (meta) {
             return {
                 ...g,
@@ -1054,9 +1058,9 @@ async function addSavingsGoal() {
     try {
         let goal;
         if (window.__GOZ_DEMO__) {
-            goal = { id: 'demo-' + Date.now(), name, target_amount: amountKRW, months };
+            goal = { id: 'demo-' + Date.now(), name, currency, amountKRW, amountVND, months };
         } else {
-            goal = await saveGoal(name, amountKRW, months);
+            goal = await saveGoal(name, amountKRW, months, currency, amountVND);
         }
         goal.currency = currency;
         goal.amountVND = amountVND;
@@ -1089,17 +1093,28 @@ async function deleteSavingsGoal(id) {
     }
 }
 
-function toggleGoalCurrency(id) {
+async function toggleGoalCurrency(id) {
     const g = savingsGoals.find(item => item.id === id);
     if (!g) return;
     const r = exchangeRate || 18.5;
     const currentCurr = g.currency === 'VND' ? 'VND' : 'KRW';
     const newCurr = currentCurr === 'VND' ? 'KRW' : 'VND';
     g.currency = newCurr;
-    if (!g.amountVND && g.amountKRW) g.amountVND = Math.round(g.amountKRW * r);
-    if (!g.amountKRW && g.amountVND) g.amountKRW = Math.round(g.amountVND / r);
+    if (newCurr === 'VND' && (!g.amountVND || g.amountVND <= 0) && g.amountKRW) {
+        g.amountVND = Math.round(g.amountKRW * r);
+    }
+    if (newCurr === 'KRW' && (!g.amountKRW || g.amountKRW <= 0) && g.amountVND) {
+        g.amountKRW = Math.round(g.amountVND / r);
+    }
     saveGoalMeta(id, { currency: newCurr, amountVND: g.amountVND, amountKRW: g.amountKRW });
     renderSavingsGoals();
+    if (!window.__GOZ_DEMO__ && typeof window.updateGoalCurrencyInDB === 'function') {
+        try {
+            await window.updateGoalCurrencyInDB(id, newCurr, g.amountKRW, g.amountVND);
+        } catch (err) {
+            console.error('updateGoalCurrencyInDB error:', err);
+        }
+    }
     showToast(`Đã đổi mục tiêu "${g.name}" sang gốc ${newCurr}`, 'info');
 }
 window.toggleGoalCurrency = toggleGoalCurrency;
@@ -1114,8 +1129,12 @@ function renderSavingsGoals() {
 
     container.innerHTML = savingsGoals.map(g => {
         const isVND = g.currency === 'VND';
-        const targetVND = g.amountVND || Math.round((g.amountKRW || 0) * r);
-        const targetKRW = g.amountKRW || Math.round((g.amountVND || 0) / r);
+        const targetVND = isVND
+            ? (Number(g.amountVND) || Math.round((g.amountKRW || 0) * r))
+            : Math.round((Number(g.amountKRW) || 0) * r);
+        const targetKRW = isVND
+            ? Math.round(targetVND / r)
+            : (Number(g.amountKRW) || Math.round((g.amountVND || 0) / r));
         const pct = isVND
             ? (targetVND > 0 ? Math.min(100, Math.max(0, Math.round((balanceVND / targetVND) * 100))) : 0)
             : (targetKRW > 0 ? Math.min(100, Math.max(0, Math.round((balanceKRW / targetKRW) * 100))) : 0);
