@@ -146,6 +146,110 @@ async function getProfile() {
     return data;
 }
 
+// ===== Data: Portfolio Assets (per-account) =====
+function mapAssetTypeFromDB(t) {
+    if (t === 'stock_vn') return 'stock';
+    return t || 'cash';
+}
+
+function mapAssetTypeToDB(t) {
+    if (t === 'stock') return 'stock_vn';
+    return t || 'cash';
+}
+
+async function loadPortfolioAssets() {
+    if (!currentUser) return [];
+    const { data, error } = await supabaseClient
+        .from('portfolio_assets')
+        .select('id, type, symbol, name, amount, buy_price, current_price, currency, created_at, updated_at')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data || []).map(row => ({
+        id: row.id,
+        type: mapAssetTypeFromDB(row.type),
+        symbol: String(row.symbol || '').toUpperCase(),
+        name: row.name || row.symbol || '',
+        qty: Number(row.amount || 0),
+        buyPrice: Number(row.buy_price || 0),
+        livePrice: Number(row.current_price || row.buy_price || 0),
+        priceCurrency: row.currency || 'VND'
+    }));
+}
+
+async function savePortfolioAsset(asset) {
+    if (!currentUser) throw new Error('Chưa đăng nhập');
+    const payload = {
+        user_id: currentUser.id,
+        type: mapAssetTypeToDB(asset.type),
+        symbol: String(asset.symbol || '').toUpperCase(),
+        name: asset.name || asset.symbol || '',
+        amount: Number(asset.qty || 0),
+        buy_price: Number(asset.buyPrice || 0),
+        current_price: Number(asset.livePrice || asset.buyPrice || 0),
+        currency: asset.priceCurrency || 'VND',
+        updated_at: new Date().toISOString()
+    };
+    const { data, error } = await supabaseClient
+        .from('portfolio_assets')
+        .insert(payload)
+        .select()
+        .single();
+    if (error) throw error;
+    return {
+        id: data.id,
+        type: mapAssetTypeFromDB(data.type),
+        symbol: String(data.symbol || '').toUpperCase(),
+        name: data.name || data.symbol || '',
+        qty: Number(data.amount || 0),
+        buyPrice: Number(data.buy_price || 0),
+        livePrice: Number(data.current_price || data.buy_price || 0),
+        priceCurrency: data.currency || 'VND'
+    };
+}
+
+async function updatePortfolioAsset(id, asset) {
+    if (!currentUser) throw new Error('Chưa đăng nhập');
+    const payload = {
+        type: mapAssetTypeToDB(asset.type),
+        symbol: String(asset.symbol || '').toUpperCase(),
+        name: asset.name || asset.symbol || '',
+        amount: Number(asset.qty || 0),
+        buy_price: Number(asset.buyPrice || 0),
+        current_price: Number(asset.livePrice || asset.buyPrice || 0),
+        currency: asset.priceCurrency || 'VND',
+        updated_at: new Date().toISOString()
+    };
+    const { data, error } = await supabaseClient
+        .from('portfolio_assets')
+        .update(payload)
+        .eq('id', id)
+        .eq('user_id', currentUser.id)
+        .select()
+        .single();
+    if (error) throw error;
+    return {
+        id: data.id,
+        type: mapAssetTypeFromDB(data.type),
+        symbol: String(data.symbol || '').toUpperCase(),
+        name: data.name || data.symbol || '',
+        qty: Number(data.amount || 0),
+        buyPrice: Number(data.buy_price || 0),
+        livePrice: Number(data.current_price || data.buy_price || 0),
+        priceCurrency: data.currency || 'VND'
+    };
+}
+
+async function deletePortfolioAsset(id) {
+    if (!currentUser) throw new Error('Chưa đăng nhập');
+    const { error } = await supabaseClient
+        .from('portfolio_assets')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', currentUser.id);
+    if (error) throw error;
+}
+
 // ===== Global Export =====
 window.initSupabase = initSupabase;
 window.signUpWithEmail = signUpWithEmail;
@@ -160,3 +264,7 @@ window.loadGoals = loadGoals;
 window.saveGoal = saveGoal;
 window.deleteGoalFromDB = deleteGoalFromDB;
 window.getProfile = getProfile;
+window.loadPortfolioAssets = loadPortfolioAssets;
+window.savePortfolioAsset = savePortfolioAsset;
+window.updatePortfolioAsset = updatePortfolioAsset;
+window.deletePortfolioAsset = deletePortfolioAsset;

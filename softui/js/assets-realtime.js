@@ -130,7 +130,7 @@
   }
 
   function rollOverviewKPIs() {
-    const ids = ['totalBalance', 'totalIncome', 'totalExpense', 'savingsRate', 'reserveTotal', 'exchangeRateValue', 'usdRateValue'];
+    const ids = ['totalBalance', 'totalIncome', 'totalExpense', 'totalNetWorth', 'exchangeRateValue', 'usdRateValue'];
     ids.forEach((id, i) => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -171,19 +171,74 @@
   let pendingTicks = new Map();
   let tickFlushTimer = null;
 
+  const isDemoMode = () =>
+    Boolean(window.__GOZ_DEMO__) || new URLSearchParams(window.location.search).get('demo') === '1';
+
+  let activeUserId = null;
+
+  function userStorageKey(uid = activeUserId) {
+    return uid ? `goz_assets_user_${uid}` : STORAGE_KEY;
+  }
+
   function loadAssets() {
+    if (isDemoMode()) {
+      return DEFAULT_ASSETS.map(a => ({ ...a }));
+    }
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+      const uid = window.currentUser?.id || activeUserId;
+      if (uid) {
+        const raw = localStorage.getItem(userStorageKey(uid));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
       }
     } catch {}
-    return DEFAULT_ASSETS.map(a => ({ ...a }));
+    return [];
   }
 
   function saveAssets() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(assets)); } catch {}
+    if (isDemoMode()) return;
+    try {
+      const uid = window.currentUser?.id || activeUserId;
+      if (uid) localStorage.setItem(userStorageKey(uid), JSON.stringify(assets));
+    } catch {}
+  }
+
+  async function loadFromSupabase() {
+    if (isDemoMode()) {
+      assets = DEFAULT_ASSETS.map(a => ({ ...a }));
+      renderAllAssets({ animateOdometer: false });
+      fetchBinanceSnapshot(false);
+      connectBinanceStream();
+      return assets;
+    }
+    activeUserId = window.currentUser?.id || null;
+    if (!activeUserId || typeof window.loadPortfolioAssets !== 'function') {
+      assets = [];
+      renderAllAssets({ animateOdometer: false });
+      return assets;
+    }
+    try {
+      const rows = await window.loadPortfolioAssets();
+      assets = Array.isArray(rows) ? rows : [];
+      saveAssets();
+    } catch (err) {
+      console.error('Load portfolio_assets error:', err);
+      assets = loadAssets();
+    }
+    renderAllAssets({ animateOdometer: false });
+    if (typeof window.renderSummary === 'function') window.renderSummary();
+    fetchBinanceSnapshot(false);
+    connectBinanceStream();
+    return assets;
+  }
+
+  function resetForLogout() {
+    activeUserId = null;
+    assets = [];
+    disconnectBinanceStream();
+    renderAllAssets({ animateOdometer: false });
   }
 
   function loadCurrency() {
@@ -714,18 +769,25 @@
 
   function syncOverviewNetWorth() {
     const portfolio = computePortfolio();
-    const balEl = document.getElementById('totalBalance');
-    const balSub = document.getElementById('balanceKRW');
-    if (balEl && portfolio.totalNetVND > 0) {
-      const nextText = formatMoney(portfolio.totalNetVND);
-      if (balEl.dataset.odoRaw !== nextText) {
-        balEl.dataset.odoRaw = nextText;
-        balEl.textContent = nextText;
-      }
-      if (balSub) {
-        const others = ['VND', 'KRW', 'USD'].filter(c => c !== displayCurrency);
-        balSub.textContent = others.map(c => `≈ ${formatMoney(portfolio.totalNetVND, c)}`).join(' · ');
-      }
+    const netEl = document.getElementById('totalNetWorth');
+    const netSub = document.getElementById('netWorthKRW');
+    if (!netEl) return;
+
+    const { krwToVnd } = getRates();
+    let cashBalanceVND = 0;
+    if (typeof window.getAllTimeTotals === 'function') {
+      const totals = window.getAllTimeTotals();
+      cashBalanceVND = Math.round((totals?.balanceKRW || 0) * krwToVnd);
+    }
+    const combinedVND = Math.round((portfolio.totalNetVND || 0) + cashBalanceVND);
+    const nextText = formatMoney(combinedVND);
+    if (netEl.dataset.odoRaw !== nextText) {
+      netEl.dataset.odoRaw = nextText;
+      netEl.textContent = nextText;
+    }
+    if (netSub) {
+      const others = ['VND', 'KRW', 'USD'].filter(c => c !== displayCurrency);
+      netSub.innerHTML = `≈ ${formatMoney(combinedVND, others[0])}<br><span class="sub-currency">≈ ${formatMoney(combinedVND, others[1])}</span>`;
     }
   }
 
@@ -1139,7 +1201,7 @@
     editingId = null;
   }
 
-  function saveFromModal(e) {
+  async function saveFromModal(e) {
     if (e) e.preventDefault();
     const type = document.getElementById('assetTypeInput').value;
     const symbol = document.getElementById('assetSymbolInput').value.trim().toUpperCase();
@@ -1156,34 +1218,62 @@
       return;
     }
 
-    if (editingId) {
-      const idx = assets.findIndex(a => a.id === editingId);
-      if (idx >= 0) {
-        assets[idx] = { ...assets[idx], type, symbol, name, qty, buyPrice, livePrice, priceCurrency };
+    const wasEditing = Boolean(editingId);
+    const targetId = editingId;
+    const draft = { type, symbol, name, qty, buyPrice, livePrice, priceCurrency };
+
+    if (!isDemoMode() && window.currentUser && typeof window.savePortfolioAsset === 'function') {
+      try {
+        if (wasEditing) {
+          const updated = await window.updatePortfolioAsset(targetId, draft);
+          const idx = assets.findIndex(a => a.id === targetId);
+          if (idx >= 0) assets[idx] = updated;
+          else assets.unshift(updated);
+        } else {
+          const created = await window.savePortfolioAsset(draft);
+          assets.unshift(created);
+        }
+      } catch (err) {
+        console.error('Save portfolio asset error:', err);
+        window.showToast?.('Lỗi lưu tài sản lên Supabase: ' + (err.message || err), 'error');
+        return;
       }
     } else {
-      assets.unshift({
-        id: 'ast-' + Date.now(),
-        type, symbol, name, qty, buyPrice, livePrice, priceCurrency,
-      });
+      if (wasEditing) {
+        const idx = assets.findIndex(a => a.id === targetId);
+        if (idx >= 0) assets[idx] = { ...assets[idx], ...draft };
+      } else {
+        assets.unshift({ id: 'ast-' + Date.now(), ...draft });
+      }
     }
 
     saveAssets();
     closeModal();
     renderAllAssets({ animateOdometer: true });
+    if (typeof window.renderSummary === 'function') window.renderSummary();
     if (type === 'crypto') {
       fetchBinanceSnapshot(false);
       connectBinanceStream();
     }
-    window.showToast?.(editingId ? `Đã cập nhật ${symbol}` : `Đã thêm ${symbol} vào danh mục`, 'success');
+    window.showToast?.(wasEditing ? `Đã cập nhật ${symbol}` : `Đã thêm ${symbol} vào danh mục`, 'success');
   }
 
-  function removeAsset(id) {
+  async function removeAsset(id) {
     const item = assets.find(a => a.id === id);
     if (!item) return;
+    if (!isDemoMode() && window.currentUser && typeof window.deletePortfolioAsset === 'function') {
+      try {
+        await window.deletePortfolioAsset(id);
+      } catch (err) {
+        console.error('Delete portfolio asset error:', err);
+        window.showToast?.('Lỗi xóa tài sản: ' + (err.message || err), 'error');
+        return;
+      }
+    }
     assets = assets.filter(a => a.id !== id);
     saveAssets();
     renderAllAssets({ animateOdometer: true });
+    if (typeof window.renderSummary === 'function') window.renderSummary();
     window.showToast?.(`Đã xóa ${item.symbol} khỏi danh mục`, 'info');
   }
 
@@ -1224,6 +1314,8 @@
     },
     refreshPrices: () => fetchBinanceSnapshot(true),
     render: opts => renderAllAssets(opts),
+    loadFromSupabase,
+    resetForLogout,
     openModal,
     closeModal,
     saveFromModal,

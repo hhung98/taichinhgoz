@@ -442,6 +442,7 @@ async function showApp() {
     try {
         monthlyBudget = applyDemoBudgetIfEmpty(await loadBudgets());
         savingsGoals = enrichGoalsWithMeta(await loadGoals());
+        await window.GozAssets?.loadFromSupabase?.();
     } catch (e) {
         console.error('Load data error:', e);
         showToast('Lỗi tải dữ liệu: ' + e.message, 'error');
@@ -535,6 +536,7 @@ async function handleLogout() {
         }
         monthlyBudget = {};
         savingsGoals = [];
+        window.GozAssets?.resetForLogout?.();
         showAuth();
         showToast('Đã đăng xuất', 'info');
     } catch (err) {
@@ -789,18 +791,22 @@ function getAllTimeTotals() {
     return { incKRW, expKRW, balanceKRW, reserveSum, avgExp };
 }
 
-// ===== Summary (VND cards at top) =====
+// ===== Summary (4-Card KPI Layout) =====
 function renderSummary() {
     const r = exchangeRate || 19.52;
     const u = usdRate || 25960;
     const cur = window.GozAssets?.getCurrency?.() || 'VND';
-    const { incKRW, expKRW, balanceKRW, reserveSum, avgExp } = getAllTimeTotals();
+    const { incKRW, expKRW, balanceKRW } = getAllTimeTotals();
     const incomeVND = Math.round(incKRW * r);
     const expenseVND = Math.round(expKRW * r);
-    const portfolioNetVND = window.GozAssets?.getPortfolio?.()?.totalNetVND;
-    const balanceVND = (typeof portfolioNetVND === 'number' && portfolioNetVND > 0) ? portfolioNetVND : (incomeVND - expenseVND);
-    const reserveVND = Math.round(reserveSum * r);
-    const rate = incomeVND > 0 ? Math.round(((incomeVND - expenseVND) / incomeVND) * 100) : 0;
+    // Số dư hiện tại = Tổng số tiền còn lại của tất cả các năm cộng lại
+    const balanceVND = Math.round(balanceKRW * r);
+    // Tích lũy ròng = Tổng danh mục đầu tư & tiền mặt + Số dư hiện tại
+    const portfolioNetVND = Number(window.GozAssets?.getPortfolio?.()?.totalNetVND || 0);
+    const netWorthVND = Math.round(portfolioNetVND + balanceVND);
+
+    const savingsRate = incomeVND > 0 ? Math.round(((incomeVND - expenseVND) / incomeVND) * 100) : 0;
+    const expensePct = incomeVND > 0 ? ((expenseVND / incomeVND) * 100).toFixed(1) : '0.0';
 
     const fmtByCur = (vnd, target) => {
         if (target === 'KRW') return fmtKRW(Math.round(vnd / r));
@@ -818,28 +824,30 @@ function renderSummary() {
     animateVal('totalBalance', fmtByCur(balanceVND, cur));
     animateVal('totalIncome', fmtByCur(incomeVND, cur));
     animateVal('totalExpense', fmtByCur(expenseVND, cur));
-    animateVal('savingsRate', Math.max(0, rate) + '%');
-
-    // Update Reserve/Emergency Fund Card in selected currency
-    const resTotal = document.getElementById('reserveTotal');
-    const survMonths = document.getElementById('survivalMonths');
-    if (resTotal) animateVal('reserveTotal', fmtByCur(reserveVND, cur));
-    if (survMonths) {
-        const months = avgExp > 0 ? (reserveSum / avgExp).toFixed(1) : '--';
-        survMonths.textContent = avgExp > 0 ? `An toàn: ${months} tháng` : 'An toàn: -- tháng';
-    }
+    animateVal('totalNetWorth', fmtByCur(netWorthVND, cur));
+    animateVal('savingsRate', Math.max(0, savingsRate) + '%');
 
     const balKRW = document.getElementById('balanceKRW');
     const incKRWEl = document.getElementById('incomeKRW');
     const expKRWEl = document.getElementById('expenseKRW');
+    const netKRWEl = document.getElementById('netWorthKRW');
     if (balKRW) balKRW.innerHTML = subPairHTML(balanceVND);
     if (incKRWEl) incKRWEl.innerHTML = subPairHTML(incomeVND);
     if (expKRWEl) expKRWEl.innerHTML = subPairHTML(expenseVND);
+    if (netKRWEl) netKRWEl.innerHTML = subPairHTML(netWorthVND);
 
-    const sl = document.getElementById('savingsLabel');
-    if (rate >= 50) sl.textContent = 'Xuất sắc'; else if (rate >= 30) sl.textContent = 'Tốt';
-    else if (rate >= 10) sl.textContent = 'Cần cải thiện'; else if (incomeVND > 0) sl.textContent = 'Rất ít';
-    else sl.textContent = '--';
+    const ruleEl = document.getElementById('incomeRuleText');
+    if (ruleEl) {
+        const l = budgetRatios?.livingPct ?? 40;
+        const rv = budgetRatios?.reservePct ?? 40;
+        const iv = budgetRatios?.investPct ?? 20;
+        ruleEl.textContent = `Quy tắc ${l}-${rv}-${iv}`;
+    }
+
+    const expRatioEl = document.getElementById('expenseRatioText');
+    if (expRatioEl) {
+        expRatioEl.textContent = `Chiếm ${expensePct}% thu nhập`;
+    }
 }
 
 function animateVal(id, val) {
@@ -928,7 +936,7 @@ function renderBudgetHealth() {
     const expense = Math.round(expKRW * r);
     if (!income && !expense) {
         scoreEl.textContent = '--';
-        labelEl.textContent = 'Chưa có dữ liệu';
+        if (labelEl) labelEl.textContent = 'Chưa có dữ liệu';
         if (iconEl?.parentElement) iconEl.parentElement.innerHTML = iconMarkup('activity', 'health-icon');
         return;
     }
@@ -945,11 +953,9 @@ function renderBudgetHealth() {
     else if (score >= 25) { grade = 'D'; label = 'Cần cải thiện'; icon = 'triangle-alert'; color = '#fb7185'; }
     else { grade = 'F'; label = 'Rủi ro cao'; icon = 'siren'; color = '#ef4444'; }
     scoreEl.textContent = grade;
-    scoreEl.style.color = color;
-    scoreEl.classList.add('health-score-ring');
-    scoreEl.style.setProperty('--health-progress', `${score}%`);
-    scoreEl.style.setProperty('--health-color', color);
-    labelEl.textContent = `${label} (${score}/100)`;
+    scoreEl.style.setProperty('--grade-color', color);
+    scoreEl.title = `Sức khỏe tài chính: ${label} (${score}/100)`;
+    if (labelEl) labelEl.textContent = `${label} (${score}/100)`;
     if (iconEl?.parentElement) iconEl.parentElement.innerHTML = iconMarkup(icon, 'health-icon');
 }
 

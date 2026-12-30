@@ -4290,3 +4290,203 @@ body {
   color: var(--ink);
   font-weight: 800;
 }
+
+
+/* ==========================================================================
+   4-Card KPI Summary Layout + Mobile CSS Fixes (Search Gap & PIN Switch)
+   ========================================================================== */
+
+/* Fix PIN Toggle Switch thumb overflow (was applying both left:18px and translateX(16px)) */
+.pin-toggle-switch {
+  box-sizing: border-box !important;
+  width: 36px !important;
+  height: 20px !important;
+  border-radius: 999px !important;
+}
+.pin-toggle-switch::after {
+  top: 2px !important;
+  left: 2px !important;
+  width: 14px !important;
+  height: 14px !important;
+  transform: translateX(0) !important;
+}
+.pin-toggle-switch.active::after {
+  left: 2px !important;
+  transform: translateX(16px) !important;
+}
+
+/* Fix Mobile Assets Search Box 260px height gap (flex-basis applied to height in column mode) */
+@media screen and (max-width: 768px) {
+  .assets-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  .assets-search-box {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+  .assets-toolbar-right {
+    width: 100% !important;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+}
+
+/* 4-Card KPI Grid */
+.summary-grid.summary-grid-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.summary-card.kpi-card-v4 {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 16px 18px !important;
+  min-width: 0;
+}
+
+.kpi-v4-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kpi-card-v4 .card-label {
+  font-size: 0.7rem !important;
+  font-weight: 750 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted) !important;
+  white-space: nowrap;
+}
+
+.kpi-v4-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kpi-v4-tag.tag-flow {
+  background: var(--violet-bg);
+  color: var(--violet-ink);
+}
+.kpi-v4-tag.tag-income {
+  background: var(--success-bg);
+  color: var(--success-ink);
+}
+.kpi-v4-tag.tag-expense {
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}
+.kpi-v4-tag.tag-networth {
+  background: var(--info-bg);
+  color: var(--info-ink);
+}
+
+.kpi-card-v4 .card-value {
+  font-size: clamp(1.15rem, 1.55vw, 1.48rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0;
+  white-space: nowrap;
+}
+
+.kpi-card-v4.balance .card-value { color: var(--info-ink) !important; }
+.kpi-card-v4.income .card-value { color: var(--success-ink) !important; }
+.kpi-card-v4.expense .card-value { color: var(--danger-ink) !important; }
+.kpi-card-v4.networth .card-value { color: var(--ink) !important; }
+
+[data-theme="dark"] .kpi-card-v4.balance .card-value { color: #60a5fa !important; }
+[data-theme="dark"] .kpi-card-v4.income .card-value { color: #34d399 !important; }
+[data-theme="dark"] .kpi-card-v4.expense .card-value { color: #fb7185 !important; }
+[data-theme="dark"] .kpi-card-v4.networth .card-value { color: #f8fafc !important; }
+
+.kpi-card-v4 .card-sub {
+  font-size: 0.74rem !important;
+  line-height: 1.45 !important;
+  color: var(--muted) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-v4-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 9px;
+  margin-top: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.kpi-v4-foot-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-v4-foot-text .icon-svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.kpi-v4-foot-text strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+.kpi-v4-foot-text.is-pos { color: var(--success-ink); }
+.kpi-v4-foot-text.is-neg { color: var(--danger-ink); }
+.kpi-v4-foot-text.is-accent { color: var(--info-ink); }
+
+.kpi-v4-grade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: var(--success-bg);
+  color: var(--success-ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+@media screen and (max-width: 1120px) {
+  .summary-grid.summary-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+}
+
+@media screen and (max-width: 520px) {
+  .summary-grid.summary-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .summary-card.kpi-card-v4 {
+    padding: 12px 12px !important;
+  }
+  .kpi-v4-tag {
+    display: none;
+  }
+  .kpi-card-v4 .card-value {
+    font-size: clamp(0.95rem, 4.2vw, 1.15rem) !important;
+  }
+}
