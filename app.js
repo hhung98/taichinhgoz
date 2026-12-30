@@ -1148,7 +1148,7 @@ function renderSavingsGoals() {
             : `<span class="goal-meta">${iconMarkup('calendar-clock')} Tự do</span>`;
 
         const monthlyHtml = g.months && g.months > 0
-            ? `<span class="goal-meta">${iconMarkup('circle-dollar-sign')} ${isVND ? fmtVND(Math.round(targetVND / g.months)) : fmtKRW(Math.round(targetKRW / g.months))}/tháng</span>`
+            ? `<span class="goal-meta goal-monthly-tag">${iconMarkup('circle-dollar-sign')} ${isVND ? fmtVND(Math.round(targetVND / g.months)) : fmtKRW(Math.round(targetKRW / g.months))}/tháng</span>`
             : '';
 
         const remainingVND = Math.max(0, targetVND - balanceVND);

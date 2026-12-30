@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Dual Nav Mode: Original Liquid Left Dock (side) <-> Clean Horizontal Topbar (top)
    ========================================================================== */
 
@@ -393,11 +393,13 @@
   }
 }
 
-@media screen and (max-width: 1180px) and (min-width: 651px) {
+@media screen and (max-width: 1380px) and (min-width: 651px) {
   .dual-date-badge {
     display: none !important;
   }
+}
 
+@media screen and (max-width: 1180px) and (min-width: 651px) {
   .dual-top-tab {
     padding: 0 11px;
     font-size: 0.8rem;
@@ -646,8 +648,14 @@
 .donut-leg-val,
 .dash-value,
 .goal-amount-tag strong,
+.goal-monthly-tag,
+.goal-pct-val,
 .goal-remaining-sub,
-.budget-table-container td:not(:first-child) {
+.allocation-bar-value,
+.allocation-bar-pct,
+.pie-legend,
+.budget-table-container td:not(:first-child),
+.bcombo-alloc-pill strong {
   transition: filter 0.18s ease;
 }
 
@@ -663,7 +671,12 @@
 :root[data-privacy="on"] .donut-leg-val,
 :root[data-privacy="on"] .dash-value,
 :root[data-privacy="on"] .goal-amount-tag strong,
+:root[data-privacy="on"] .goal-monthly-tag,
+:root[data-privacy="on"] .goal-pct-val,
 :root[data-privacy="on"] .goal-remaining-sub,
+:root[data-privacy="on"] .allocation-bar-value,
+:root[data-privacy="on"] .allocation-bar-pct,
+:root[data-privacy="on"] .pie-legend,
 :root[data-privacy="on"] .budget-table-container td:not(:first-child),
 :root[data-privacy="on"] .bcombo-alloc-pill strong {
   filter: blur(8px) !important;
