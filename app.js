@@ -2221,28 +2221,53 @@ window.invalidateTabCache = function (tabId) {
 function animateTabWaterfallGPU(pane) {
     if (!pane || typeof pane.animate !== 'function') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (document.documentElement.dataset.motion === 'reduced') return;
 
     // Cancel any in-flight animations immediately for zero-stutter rapid tab switching
-    for (const anim of _activeWaterfallAnims) anim.cancel();
+    for (const anim of _activeWaterfallAnims) {
+        try { anim.cancel(); } catch {}
+    }
     _activeWaterfallAnims = [];
 
-    // Single smooth compositor-only crossfade on the pane (zero vertical jump/jank)
-    const anim = pane.animate(
-        [
-            { opacity: 0 },
-            { opacity: 1 }
-        ],
-        {
-            duration: 160,
-            easing: 'cubic-bezier(0.22, 0.8, 0.2, 1)',
-            fill: 'none'
-        }
-    );
-    _activeWaterfallAnims.push(anim);
-    anim.finished.then(() => {
-        const i = _activeWaterfallAnims.indexOf(anim);
-        if (i >= 0) _activeWaterfallAnims.splice(i, 1);
-    }, () => { });
+    // Gather top-to-bottom visual blocks inside the active tab
+    let targets = [];
+    const directChildren = Array.from(pane.children).filter(el => el && el.offsetParent !== null);
+    if (directChildren.length === 1 && directChildren[0].children.length > 1) {
+        targets = Array.from(directChildren[0].children).filter(el => el && el.offsetParent !== null);
+    } else {
+        targets = directChildren;
+    }
+
+    // Expand nested card groups for Assets list if still few blocks
+    if (pane.id === 'tab-assets') {
+        const groupCards = Array.from(pane.querySelectorAll('#assetsGroupsList > .asset-group-card')).slice(0, 3);
+        targets = targets.filter(el => el.id !== 'assetsGroupsList').concat(groupCards);
+    }
+
+    // Cap at 8 visible blocks to lock 60-120 FPS on mobile & desktop
+    targets = targets.filter(el => el && el.offsetParent !== null).slice(0, 8);
+    if (!targets.length) return;
+
+    // Pure GPU compositor waterfall (translate3d + opacity only, zero scale/layout shift)
+    targets.forEach((el, idx) => {
+        const anim = el.animate(
+            [
+                { opacity: 0, transform: 'translate3d(0, 14px, 0)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+            ],
+            {
+                duration: 280,
+                delay: idx * 35,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: 'backwards'
+            }
+        );
+        _activeWaterfallAnims.push(anim);
+        anim.finished.then(() => {
+            const i = _activeWaterfallAnims.indexOf(anim);
+            if (i >= 0) _activeWaterfallAnims.splice(i, 1);
+        }, () => { });
+    });
 }
 
 function switchTab(tabId) {
