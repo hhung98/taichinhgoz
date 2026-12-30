@@ -1524,12 +1524,14 @@ function renderBudgetOverviewChart() {
     if (!_budgetChartResizeObs && typeof ResizeObserver !== 'undefined') {
         let raf = 0;
         _budgetChartResizeObs = new ResizeObserver(() => {
-            if (!container.clientWidth) return;
+            const w = container.clientWidth;
+            if (!w || Math.abs(w - (container._lastRenderW || 0)) < 2) return;
             cancelAnimationFrame(raf);
             raf = requestAnimationFrame(() => renderBudgetOverviewChart());
         });
         _budgetChartResizeObs.observe(container);
     }
+    if (container.clientWidth) container._lastRenderW = container.clientWidth;
 
     const allLabels = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
     const allMonths = [];
@@ -2206,15 +2208,11 @@ function switchTab(tabId) {
                 renderBudgetOverviewChart();
                 renderPieCharts();
             } else if (tabId === 'assets') {
-                window.GozAssets?.render?.({ animateOdometer: true });
+                window.GozAssets?.render?.({ animateOdometer: false });
             } else if (tabId === 'exchange') {
                 renderExchangeRateChart();
             }
             refreshIcons();
-        });
-    } else if (selectedPane) {
-        requestAnimationFrame(() => {
-            window.GozOdometer?.rollTabCounters?.(selectedPane);
         });
     }
 }
@@ -2489,12 +2487,14 @@ function renderExchangeRateChart() {
     if (!_exchangeChartResizeObs && typeof ResizeObserver !== 'undefined') {
         let resizeRaf = 0;
         _exchangeChartResizeObs = new ResizeObserver(() => {
-            if (!container.clientWidth) return;
+            const w = container.clientWidth;
+            if (!w || Math.abs(w - (container._lastRenderW || 0)) < 2) return;
             cancelAnimationFrame(resizeRaf);
             resizeRaf = requestAnimationFrame(() => renderExchangeRateChart());
         });
         _exchangeChartResizeObs.observe(container);
     }
+    if (container.clientWidth) container._lastRenderW = container.clientWidth;
 
     const curUkVal = (usdRate && exchangeRate) ? (usdRate / exchangeRate) : 1430;
     const days = currentExchangeDays || 15;

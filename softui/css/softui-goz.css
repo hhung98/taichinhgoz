@@ -228,6 +228,7 @@ body {
 #page-content.page-content {
   padding-top: 16px;
   padding-bottom: 24px;
+  scrollbar-gutter: stable;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   contain: layout style;
