@@ -227,7 +227,9 @@ body {
 /* Page Content scrollable area inside Glass Panel — 60 FPS GPU scroll */
 #page-content.page-content {
   padding-top: 16px;
-  padding-bottom: 24px;
+  padding-bottom: 36px;
+  overflow-y: scroll;
+  overflow-x: hidden;
   scrollbar-gutter: stable;
   -webkit-mask-image: none !important;
   mask-image: none !important;

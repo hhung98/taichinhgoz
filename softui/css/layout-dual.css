@@ -388,9 +388,10 @@
     flex: 1 1 auto;
     min-height: 0;
     width: 100% !important;
-    padding: 18px 26px 28px !important;
-    overflow-y: auto;
-    overflow-x: hidden;
+    padding: 18px 26px 36px !important;
+    overflow-y: scroll !important;
+    overflow-x: hidden !important;
+    scrollbar-gutter: stable;
   }
 }
 
