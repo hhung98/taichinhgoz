@@ -158,6 +158,7 @@
   // =========================================================================
   // 2. State, Currency Conversion & Persistence
   // =========================================================================
+  let activeUserId = null;
   let assets = loadAssets();
   let displayCurrency = loadCurrency();
   let activeCategory = 'all';
@@ -171,10 +172,9 @@
   let pendingTicks = new Map();
   let tickFlushTimer = null;
 
-  const isDemoMode = () =>
-    Boolean(window.__GOZ_DEMO__) || new URLSearchParams(window.location.search).get('demo') === '1';
-
-  let activeUserId = null;
+  function isDemoMode() {
+    return Boolean(window.__GOZ_DEMO__) || new URLSearchParams(window.location.search).get('demo') === '1';
+  }
 
   function userStorageKey(uid = activeUserId) {
     return uid ? `goz_assets_user_${uid}` : STORAGE_KEY;
