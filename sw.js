@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finance-dashboard-v75';
+const CACHE_NAME = 'finance-dashboard-v76';
 const ASSETS = [
     './',
     'index.html',

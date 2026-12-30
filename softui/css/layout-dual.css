@@ -72,11 +72,11 @@
     display: none !important;
   }
 
-  /* Show clean Horizontal Topbar (zero overlap at any desktop width) */
+  /* Show clean Horizontal Topbar — nav pill dead-center, zero overlap */
   #appWrapper[data-nav-mode="top"]>.dual-topbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 14px;
     flex: 0 0 auto;
     position: relative;
@@ -84,7 +84,8 @@
   }
 
   .dual-topbar-spacer {
-    display: none;
+    display: block;
+    min-width: 0;
   }
 
   .dual-brand {
@@ -393,7 +394,7 @@
   }
 }
 
-@media screen and (max-width: 1380px) and (min-width: 651px) {
+@media screen and (max-width: 1520px) and (min-width: 651px) {
   .dual-date-badge {
     display: none !important;
   }
@@ -683,9 +684,24 @@
   user-select: none !important;
 }
 
-/* Keep Privacy button accessible on Mobile too */
+/* Mobile: align Privacy eye button neatly beside Avatar & Menu on the top-right */
 @media screen and (max-width: 650px) {
+  .softui-header-meta {
+    display: inline-flex !important;
+    position: absolute !important;
+    top: 15px !important;
+    right: 112px !important;
+    left: auto !important;
+    z-index: 5 !important;
+  }
+  .softui-header-meta .desktop-date-badge {
+    display: none !important;
+  }
   .privacy-toggle-btn {
     display: inline-grid !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
   }
 }
