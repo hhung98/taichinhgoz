@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Soft UI Bridge & Skin for Duhoc Mate Finance (goz PRO)
    Maps all existing taichinhgoz components onto DL_SoftUI_Dashboard tokens.
    ========================================================================== */
@@ -242,6 +242,7 @@ body {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 4px 12px !important;
+  overflow: visible !important;
 }
 
 /* ==========================================================================
@@ -249,6 +250,7 @@ body {
    ========================================================================== */
 .tab-pane {
   display: none;
+  overflow: visible !important;
   animation: none !important;
   transform: none !important;
 }
