@@ -14,6 +14,9 @@
     const savedTheme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
     root.dataset.theme = savedTheme;
     if (browserTint) browserTint.content = themeColor(savedTheme);
+    if (localStorage.getItem('goz_privacy_mode') === '1') {
+      root.dataset.privacy = 'on';
+    }
   } catch {
     // ignore storage errors
   }
@@ -921,6 +924,29 @@
 
     toggleTopBtn?.addEventListener('click', () => applyDualNavMode('side', { persist: true, notify: true }));
     toggleSideBtn?.addEventListener('click', () => applyDualNavMode('top', { persist: true, notify: true }));
+
+    // 1-Tap Privacy Mode (Hide / Show all monetary amounts)
+    const privacyBtns = document.querySelectorAll('.privacy-toggle-btn');
+    function syncPrivacyButtons() {
+      const on = root.dataset.privacy === 'on';
+      privacyBtns.forEach(btn => {
+        btn.setAttribute('aria-pressed', String(on));
+        btn.classList.toggle('is-active', on);
+        btn.title = on ? 'Hiện lại số tiền' : 'Ẩn số tiền (Chế độ Riêng tư)';
+      });
+    }
+    window.togglePrivacyMode = function () {
+      const next = root.dataset.privacy !== 'on';
+      if (next) root.dataset.privacy = 'on';
+      else delete root.dataset.privacy;
+      try { localStorage.setItem('goz_privacy_mode', next ? '1' : '0'); } catch {}
+      syncPrivacyButtons();
+      if (typeof window.showToast === 'function') {
+        window.showToast(next ? 'Đã bật Chế độ Riêng tư (ẩn số tiền)' : 'Đã tắt Chế độ Riêng tư', 'info');
+      }
+    };
+    privacyBtns.forEach(btn => btn.addEventListener('click', window.togglePrivacyMode));
+    syncPrivacyButtons();
 
     // Dual topbar account dropdown
     dualAccToggle?.addEventListener('click', () => {

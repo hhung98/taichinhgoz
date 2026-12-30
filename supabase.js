@@ -287,6 +287,39 @@ async function deletePortfolioAsset(id) {
     if (error) throw error;
 }
 
+// ===== Data: Net Worth Monthly Snapshots =====
+async function loadNetWorthSnapshots() {
+    if (!currentUser) return [];
+    const { data, error } = await supabaseClient
+        .from('net_worth_snapshots')
+        .select('month_key, cash_balance_vnd, portfolio_vnd, net_worth_vnd, updated_at')
+        .eq('user_id', currentUser.id)
+        .order('month_key', { ascending: true });
+    if (error) throw error;
+    return (data || []).map(row => ({
+        monthKey: row.month_key,
+        cashBalanceVND: Number(row.cash_balance_vnd || 0),
+        portfolioVND: Number(row.portfolio_vnd || 0),
+        netWorthVND: Number(row.net_worth_vnd || 0),
+        updatedAt: row.updated_at
+    }));
+}
+
+async function upsertNetWorthSnapshot(monthKey, cashBalanceVND, portfolioVND, netWorthVND) {
+    if (!currentUser || !monthKey) return;
+    const { error } = await supabaseClient
+        .from('net_worth_snapshots')
+        .upsert({
+            user_id: currentUser.id,
+            month_key: monthKey,
+            cash_balance_vnd: Math.round(Number(cashBalanceVND || 0)),
+            portfolio_vnd: Math.round(Number(portfolioVND || 0)),
+            net_worth_vnd: Math.round(Number(netWorthVND || 0)),
+            updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id,month_key' });
+    if (error) throw error;
+}
+
 // ===== Global Export =====
 window.initSupabase = initSupabase;
 window.signUpWithEmail = signUpWithEmail;
@@ -306,3 +339,5 @@ window.loadPortfolioAssets = loadPortfolioAssets;
 window.savePortfolioAsset = savePortfolioAsset;
 window.updatePortfolioAsset = updatePortfolioAsset;
 window.deletePortfolioAsset = deletePortfolioAsset;
+window.loadNetWorthSnapshots = loadNetWorthSnapshots;
+window.upsertNetWorthSnapshot = upsertNetWorthSnapshot;

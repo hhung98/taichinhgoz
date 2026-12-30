@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finance-dashboard-v73';
+const CACHE_NAME = 'finance-dashboard-v74';
 const ASSETS = [
     './',
     'index.html',
@@ -14,6 +14,8 @@ const ASSETS = [
     'softui/css/selects.css',
     'softui/css/motion.css',
     'softui/css/softui-goz.css',
+    'softui/css/layout-dual.css',
+    'softui/css/charts.css',
     'softui/js/softui-nav.js',
     'softui/js/selects.js',
     'softui/js/motion.js',

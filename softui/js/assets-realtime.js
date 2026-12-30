@@ -205,23 +205,319 @@
     } catch {}
   }
 
+  let netWorthSnapshots = [];
+  let lastSavedSnapshotHash = '';
+  let snapshotSaveTimer = null;
+
+  async function fetchVNStockPrices() {
+    const stockSymbols = [...new Set(
+      assets.filter(a => a.type === 'stock' && a.symbol).map(a => a.symbol.toUpperCase())
+    )];
+    if (!stockSymbols.length) return 0;
+    let updated = 0;
+    try {
+      const res = await fetch(`https://bgapidatafeed.vps.com.vn/getliststockdata/${encodeURIComponent(stockSymbols.join(','))}`);
+      if (!res.ok) return 0;
+      const list = await res.json();
+      if (!Array.isArray(list)) return 0;
+      const map = new Map();
+      list.forEach(item => {
+        const sym = String(item?.sym || '').toUpperCase();
+        const px = Number(item?.lastPrice) || Number(item?.r) || 0;
+        if (sym && px > 0) map.set(sym, Math.round(px * 1000));
+      });
+      assets.forEach(a => {
+        if (a.type === 'stock') {
+          const vnd = map.get(a.symbol.toUpperCase());
+          if (vnd && vnd !== a.livePrice) {
+            a.livePrice = vnd;
+            updated++;
+          }
+        }
+      });
+    } catch {}
+    return updated;
+  }
+
+  async function fetchGoldPrice() {
+    const goldAssets = assets.filter(a => a.type === 'gold');
+    if (!goldAssets.length) return 0;
+    let xauUsd = 0;
+    try {
+      const res = await fetch('https://api.gold-api.com/price/XAU');
+      if (res.ok) {
+        const data = await res.json();
+        xauUsd = Number(data?.price || 0);
+      }
+    } catch {}
+    if (!xauUsd) {
+      try {
+        const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.min.json');
+        if (res.ok) {
+          const data = await res.json();
+          xauUsd = Number(data?.xau?.usd || 0);
+        }
+      } catch {}
+    }
+    if (!xauUsd || xauUsd < 500) return 0;
+    const { usdToVnd } = getRates();
+    const vndPerChi = Math.round((xauUsd * usdToVnd) / 8.29426);
+    let updated = 0;
+    goldAssets.forEach(a => {
+      const nextPx = a.priceCurrency === 'USD' ? Number(xauUsd.toFixed(2)) : vndPerChi;
+      if (nextPx > 0 && nextPx !== a.livePrice) {
+        a.livePrice = nextPx;
+        updated++;
+      }
+    });
+    return updated;
+  }
+
+  async function fetchAllMarketPrices(manual = false) {
+    const btn = document.getElementById('btnRefreshAssetsPrice');
+    if (manual && btn) btn.classList.add('is-spinning');
+    try {
+      const [, stockUpd, goldUpd] = await Promise.all([
+        fetchBinanceSnapshot(false),
+        fetchVNStockPrices(),
+        fetchGoldPrice(),
+      ]);
+      if (stockUpd > 0 || goldUpd > 0) {
+        saveAssets();
+        renderAllAssets({ animateOdometer: manual });
+      }
+      if (manual) {
+        const parts = ['Crypto (Binance)'];
+        if (stockUpd > 0) parts.push(`${stockUpd} CP VN`);
+        if (goldUpd > 0) parts.push('Vàng live');
+        window.showToast?.(`Đã cập nhật giá: ${parts.join(' · ')}`, 'success');
+      }
+    } finally {
+      if (manual && btn) setTimeout(() => btn.classList.remove('is-spinning'), 450);
+    }
+  }
+
+  function renderAssetDonutChart(portfolio) {
+    const chartEl = document.getElementById('assetDonutChart');
+    const legendEl = document.getElementById('assetDonutLegend');
+    if (!chartEl || !legendEl) return;
+
+    const cats = ['crypto', 'stock', 'gold', 'cash'];
+    const totalPos = cats.reduce((s, c) => s + Math.max(0, portfolio.byType[c] || 0), 0);
+
+    if (totalPos <= 0) {
+      chartEl.innerHTML = `<div class="donut-empty">Chưa có tài sản</div>`;
+      legendEl.innerHTML = '';
+      return;
+    }
+
+    const size = 164;
+    const stroke = 20;
+    const r = (size - stroke) / 2;
+    const circ = 2 * Math.PI * r;
+    let offset = 0;
+
+    const segments = cats
+      .map(c => ({ key: c, val: Math.max(0, portfolio.byType[c] || 0), meta: CATEGORY_META[c] }))
+      .filter(s => s.val > 0);
+
+    const segSvg = segments.map(seg => {
+      const frac = seg.val / totalPos;
+      const dash = Math.max(2, frac * circ - (segments.length > 1 ? 3 : 0));
+      const html = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${seg.meta.color}" stroke-width="${stroke}" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" stroke-linecap="butt" style="cursor:pointer; transition: stroke-dashoffset 0.35s ease;" onclick="window.GozAssets?.setFilter('${seg.key}')"/>`;
+      offset += frac * circ;
+      return html;
+    }).join('');
+
+    chartEl.innerHTML = `
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="asset-donut-svg" role="img" aria-label="Biểu đồ cơ cấu tài sản">
+        <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${stroke}" opacity="0.28"/>
+        <g transform="rotate(-90 ${size / 2} ${size / 2})">${segSvg}</g>
+      </svg>
+      <div class="asset-donut-center">
+        <span class="donut-center-lbl">Tổng tài sản</span>
+        <strong class="donut-center-val">${formatMoney(totalPos)}</strong>
+      </div>
+    `;
+
+    legendEl.innerHTML = segments.map(seg => {
+      const pct = ((seg.val / totalPos) * 100).toFixed(1);
+      return `<button type="button" class="donut-leg-row" onclick="window.GozAssets?.setFilter('${seg.key}')">
+        <span class="donut-leg-left"><i class="asset-dot" style="background:${seg.meta.color}"></i><span>${seg.meta.short}</span></span>
+        <span class="donut-leg-right"><strong class="donut-leg-val">${formatMoney(seg.val)}</strong><span class="donut-leg-pct">${pct}%</span></span>
+      </button>`;
+    }).join('');
+  }
+
+  function getNetWorthSeries(currentCombinedVND) {
+    const now = new Date();
+    const curKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    if (isDemoMode()) {
+      const ratios = [0.76, 0.81, 0.85, 0.89, 0.94, 1.0];
+      return ratios.map((mult, idx) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - (5 - idx), 1);
+        const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return { monthKey: mk, netWorthVND: Math.round(currentCombinedVND * mult) };
+      });
+    }
+
+    const map = new Map();
+    netWorthSnapshots.forEach(s => map.set(s.monthKey, s.netWorthVND));
+    map.set(curKey, Math.round(currentCombinedVND));
+
+    return [...map.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-12)
+      .map(([monthKey, netWorthVND]) => ({ monthKey, netWorthVND }));
+  }
+
+  function renderNetWorthHistoryChart(currentCombinedVND) {
+    const host = document.getElementById('netWorthHistoryChart');
+    const badge = document.getElementById('netWorthGrowthBadge');
+    if (!host) return;
+
+    const series = getNetWorthSeries(currentCombinedVND);
+    if (!series.length) {
+      host.innerHTML = `<div class="donut-empty">Chưa có dữ liệu lịch sử</div>`;
+      return;
+    }
+
+    const firstVal = series[0].netWorthVND;
+    const lastVal = series[series.length - 1].netWorthVND;
+    const diff = lastVal - firstVal;
+    const pct = firstVal > 0 ? ((diff / firstVal) * 100) : 0;
+
+    if (badge) {
+      if (series.length < 2) {
+        badge.textContent = 'Tháng đầu tiên';
+        badge.className = 'analytics-growth-pill';
+      } else {
+        const sign = pct >= 0 ? '+' : '';
+        badge.textContent = `${sign}${pct.toFixed(1)}% (${series.length}T)`;
+        badge.className = `analytics-growth-pill ${pct >= 0 ? 'is-up' : 'is-down'}`;
+      }
+    }
+
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const lineColor = isDark ? '#34d399' : '#0d9488';
+    const labelColor = isDark ? '#94a3b8' : '#52605a';
+    const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(56,88,107,0.12)';
+    const cardBg = isDark ? '#1e2124' : '#eef1ee';
+
+    const W = Math.max(host.clientWidth - 8 || 380, 260);
+    const H = 172;
+    const pad = { top: 20, right: 20, bottom: 26, left: 52 };
+    const cW = Math.max(120, W - pad.left - pad.right);
+    const cH = Math.max(80, H - pad.top - pad.bottom);
+
+    const vals = series.map(s => s.netWorthVND);
+    let minV = Math.min(...vals);
+    let maxV = Math.max(...vals);
+    if (minV === maxV) {
+      minV = Math.max(0, minV * 0.85);
+      maxV = Math.max(1000, maxV * 1.15);
+    } else {
+      const span = maxV - minV;
+      minV = Math.max(0, minV - span * 0.22);
+      maxV = maxV + span * 0.18;
+    }
+
+    const getX = i => series.length === 1 ? pad.left + cW / 2 : pad.left + (i / (series.length - 1)) * cW;
+    const getY = v => pad.top + cH - ((v - minV) / Math.max(1, maxV - minV)) * cH;
+
+    let gridSvg = '';
+    for (let i = 0; i <= 3; i++) {
+      const v = minV + ((maxV - minV) / 3) * i;
+      const y = getY(v);
+      const compact = typeof window.fmtCompact === 'function' ? window.fmtCompact(Math.round(fromVND(v))) : Math.round(fromVND(v));
+      gridSvg += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="${gridColor}" stroke-dasharray="3 4"/>`;
+      gridSvg += `<text x="${pad.left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${labelColor}" font-size="10" font-weight="600">${compact}</text>`;
+    }
+
+    const pts = series.map((s, i) => ({ x: getX(i), y: getY(s.netWorthVND), mk: s.monthKey, val: s.netWorthVND }));
+    const pathD = pts.length > 1
+      ? (typeof window.buildMonotonePath === 'function'
+          ? window.buildMonotonePath(pts)
+          : pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' '))
+      : '';
+    const areaD = pts.length > 1
+      ? `${pathD} L ${pts[pts.length - 1].x.toFixed(1)} ${(pad.top + cH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(pad.top + cH).toFixed(1)} Z`
+      : '';
+
+    const xLabels = pts.map(p => {
+      const [yy, mm] = p.mk.split('-');
+      return `<text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${labelColor}" font-size="10" font-weight="600">T${Number(mm)}/${yy.slice(2)}</text>`;
+    }).join('');
+
+    const dots = pts.map((p, i) => {
+      const isLast = i === pts.length - 1;
+      return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isLast ? 4.8 : 3.4}" fill="${lineColor}" stroke="${cardBg}" stroke-width="2"><title>${p.mk}: ${formatMoney(p.val)}</title></circle>`;
+    }).join('');
+
+    host.innerHTML = `
+      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="networth-svg" role="img" aria-label="Lịch sử tăng trưởng tài sản ròng">
+        <defs>
+          <linearGradient id="nw-area-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${lineColor}" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="${lineColor}" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        ${gridSvg}
+        ${areaD ? `<path d="${areaD}" fill="url(#nw-area-grad)"/>` : ''}
+        ${pathD ? `<path d="${pathD}" fill="none" stroke="${lineColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${dots}
+        ${xLabels}
+      </svg>
+      ${series.length < 2 ? '<div class="networth-hint">Hệ thống tự động lưu mốc Tài sản ròng cuối mỗi tháng vào Supabase.</div>' : ''}
+    `;
+  }
+
+  function scheduleNetWorthSnapshot(cashBalanceVND, portfolioVND, combinedVND) {
+    if (isDemoMode() || !window.currentUser || typeof window.upsertNetWorthSnapshot !== 'function') return;
+    if (combinedVND === 0 && portfolioVND === 0 && cashBalanceVND === 0) return;
+    const now = new Date();
+    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const hash = `${monthKey}:${Math.round(cashBalanceVND)}:${Math.round(portfolioVND)}:${Math.round(combinedVND)}`;
+    if (hash === lastSavedSnapshotHash) return;
+
+    clearTimeout(snapshotSaveTimer);
+    snapshotSaveTimer = setTimeout(async () => {
+      try {
+        await window.upsertNetWorthSnapshot(monthKey, cashBalanceVND, portfolioVND, combinedVND);
+        lastSavedSnapshotHash = hash;
+        const idx = netWorthSnapshots.findIndex(s => s.monthKey === monthKey);
+        const entry = { monthKey, cashBalanceVND, portfolioVND, netWorthVND: combinedVND };
+        if (idx >= 0) netWorthSnapshots[idx] = entry;
+        else netWorthSnapshots.push(entry);
+      } catch (err) {
+        console.warn('Net worth snapshot save skipped:', err.message || err);
+      }
+    }, 1800);
+  }
+
   async function loadFromSupabase() {
     if (isDemoMode()) {
       assets = DEFAULT_ASSETS.map(a => ({ ...a }));
       renderAllAssets({ animateOdometer: false });
-      fetchBinanceSnapshot(false);
+      fetchAllMarketPrices(false);
       connectBinanceStream();
       return assets;
     }
     activeUserId = window.currentUser?.id || null;
     if (!activeUserId || typeof window.loadPortfolioAssets !== 'function') {
       assets = [];
+      netWorthSnapshots = [];
       renderAllAssets({ animateOdometer: false });
       return assets;
     }
     try {
-      const rows = await window.loadPortfolioAssets();
+      const [rows, snaps] = await Promise.all([
+        window.loadPortfolioAssets(),
+        typeof window.loadNetWorthSnapshots === 'function' ? window.loadNetWorthSnapshots().catch(() => []) : Promise.resolve([]),
+      ]);
       assets = Array.isArray(rows) ? rows : [];
+      netWorthSnapshots = Array.isArray(snaps) ? snaps : [];
       saveAssets();
     } catch (err) {
       console.error('Load portfolio_assets error:', err);
@@ -229,7 +525,7 @@
     }
     renderAllAssets({ animateOdometer: false });
     if (typeof window.renderSummary === 'function') window.renderSummary();
-    fetchBinanceSnapshot(false);
+    fetchAllMarketPrices(false);
     connectBinanceStream();
     return assets;
   }
@@ -237,6 +533,8 @@
   function resetForLogout() {
     activeUserId = null;
     assets = [];
+    netWorthSnapshots = [];
+    lastSavedSnapshotHash = '';
     disconnectBinanceStream();
     renderAllAssets({ animateOdometer: false });
   }
@@ -744,6 +1042,7 @@
   function renderAllAssets({ animateOdometer = false } = {}) {
     const portfolio = computePortfolio();
     updateSummaryDOM(portfolio, { animateOdometer });
+    renderAssetDonutChart(portfolio);
     renderAssetsList();
     syncCurrencyButtons();
     syncFilterChips();
@@ -780,6 +1079,8 @@
       cashBalanceVND = Math.round((totals?.balanceKRW || 0) * krwToVnd);
     }
     const combinedVND = Math.round((portfolio.totalNetVND || 0) + cashBalanceVND);
+    renderNetWorthHistoryChart(combinedVND);
+    scheduleNetWorthSnapshot(cashBalanceVND, portfolio.totalNetVND || 0, combinedVND);
     const nextText = formatMoney(combinedVND);
     if (netEl.dataset.odoRaw !== nextText) {
       netEl.dataset.odoRaw = nextText;
@@ -1312,7 +1613,7 @@
       sortMode = mode || 'value-desc';
       renderAssetsList();
     },
-    refreshPrices: () => fetchBinanceSnapshot(true),
+    refreshPrices: () => fetchAllMarketPrices(true),
     render: opts => renderAllAssets(opts),
     loadFromSupabase,
     resetForLogout,
@@ -1333,8 +1634,14 @@
   document.addEventListener('DOMContentLoaded', () => {
     renderAllAssets({ animateOdometer: false });
     if (typeof window.renderSummary === 'function') window.renderSummary();
-    fetchBinanceSnapshot(false);
+    fetchAllMarketPrices(false);
     connectBinanceStream();
+    setInterval(() => {
+      if (navigator.onLine && !document.hidden) {
+        fetchVNStockPrices().then(u => { if (u > 0) renderAllAssets({ animateOdometer: false }); });
+        fetchGoldPrice().then(u => { if (u > 0) renderAllAssets({ animateOdometer: false }); });
+      }
+    }, 120000);
   });
 
   document.addEventListener('visibilitychange', () => {

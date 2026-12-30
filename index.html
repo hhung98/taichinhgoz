@@ -21,7 +21,7 @@
     <meta http-equiv="Expires" content="0">
     <script>
         (function() {
-            const CURRENT_VER = 'v73';
+            const CURRENT_VER = 'v74';
             window.APP_VERSION = CURRENT_VER;
             const prevVer = localStorage.getItem('goz_app_ver');
             if (prevVer && prevVer !== CURRENT_VER) {
@@ -36,18 +36,20 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=73">
+    <link rel="stylesheet" href="style.css?v=74">
     <link rel="stylesheet" href="softui/css/icons.css?v=57">
     <link rel="stylesheet" href="softui/css/theme.css?v=57">
     <link rel="stylesheet" href="softui/css/styles.css?v=57">
     <link rel="stylesheet" href="softui/css/app.css?v=57">
     <link rel="stylesheet" href="softui/css/selects.css?v=57">
     <link rel="stylesheet" href="softui/css/motion.css?v=57">
-    <link rel="stylesheet" href="softui/css/softui-goz.css?v=73">
-    <script src="softui/js/softui-nav.js?v=73"></script>
+    <link rel="stylesheet" href="softui/css/softui-goz.css?v=74">
+    <link rel="stylesheet" href="softui/css/layout-dual.css?v=74">
+    <link rel="stylesheet" href="softui/css/charts.css?v=74">
+    <script src="softui/js/softui-nav.js?v=74"></script>
     <script src="softui/js/selects.js?v=58" defer></script>
     <script src="softui/js/motion.js?v=58" defer></script>
-    <script src="softui/js/assets-realtime.js?v=73" defer></script>
+    <script src="softui/js/assets-realtime.js?v=74" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebApplication","name":"Dashboard Tài Chính","description":"Ứng dụng quản lý thu nhập và chi tiêu cá nhân thông minh","applicationCategory":"FinanceApplication"}
@@ -183,6 +185,14 @@
 
             <div class="dual-topbar-right">
                 <div class="date-badge dual-date-badge"><i class="icon-svg" data-lucide="calendar-days"></i><span id="topDateText"></span></div>
+                <button class="nav-layout-toggle privacy-toggle-btn" id="privacyToggleTop" type="button" aria-label="Bật/tắt chế độ riêng tư (ẩn số tiền)" aria-pressed="false" title="Ẩn / Hiện số tiền (Chế độ Riêng tư)">
+                    <svg class="priv-icon-show" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg class="priv-icon-hide" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>
+                    </svg>
+                </button>
                 <button class="nav-layout-toggle" id="navLayoutToggleTop" type="button" aria-label="Chuyển sang Dock trái nguyên bản" title="Chuyển sang Dock trái">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="18" height="18" rx="3"/>
@@ -277,6 +287,14 @@
 
             <div class="softui-header-meta">
                 <div class="date-badge desktop-date-badge"><i class="icon-svg" data-lucide="calendar-days"></i><span id="currentDateDesktop"></span></div>
+                <button class="nav-layout-toggle privacy-toggle-btn" id="privacyToggleSide" type="button" aria-label="Bật/tắt chế độ riêng tư (ẩn số tiền)" aria-pressed="false" title="Ẩn / Hiện số tiền (Chế độ Riêng tư)">
+                    <svg class="priv-icon-show" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg class="priv-icon-hide" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>
+                    </svg>
+                </button>
                 <button class="nav-layout-toggle side-layout-toggle" id="navLayoutToggleSide" type="button" aria-label="Chuyển sang Thanh ngang" title="Chuyển sang Thanh ngang">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="18" height="18" rx="3"/>
@@ -593,6 +611,28 @@
                     </div>
                 </section>
 
+                <!-- ASSET ANALYTICS: DONUT ALLOCATION + NET WORTH HISTORY -->
+                <section class="assets-analytics-grid" id="assetsAnalyticsSection" aria-label="Phân tích cơ cấu và tăng trưởng tài sản">
+                    <article class="panel asset-analytics-card">
+                        <div class="analytics-card-head">
+                            <h3><i class="icon-svg" data-lucide="pie-chart"></i> Cơ cấu tài sản</h3>
+                            <span class="analytics-card-sub">Theo tỷ trọng hiện tại</span>
+                        </div>
+                        <div class="asset-donut-layout">
+                            <div class="asset-donut-wrap" id="assetDonutChart"></div>
+                            <div class="asset-donut-legend" id="assetDonutLegend"></div>
+                        </div>
+                    </article>
+
+                    <article class="panel asset-analytics-card">
+                        <div class="analytics-card-head">
+                            <h3><i class="icon-svg" data-lucide="trending-up"></i> Tăng trưởng Tài sản ròng</h3>
+                            <span class="analytics-growth-pill" id="netWorthGrowthBadge">--</span>
+                        </div>
+                        <div class="networth-chart-stage" id="netWorthHistoryChart"></div>
+                    </article>
+                </section>
+
                 <div class="assets-toolbar">
                     <div class="assets-search-box">
                         <input type="search" id="assetsSearchInput" placeholder="Tìm tài sản (BTC, FPT, SJC, Tiền mặt...)" oninput="window.GozAssets?.setSearch(this.value)" aria-label="Tìm kiếm tài sản">
@@ -831,7 +871,7 @@
                                 <div class="settings-option">
                                     <div class="settings-option-text">
                                         <h4>Phiên bản & Cập nhật PWA</h4>
-                                        <p>Phiên bản: <strong id="appVersionBadge">v73 (Soft UI Dashboard Edition)</strong></p>
+                                        <p>Phiên bản: <strong id="appVersionBadge">v74 (Soft UI Dashboard Edition)</strong></p>
                                         <p class="update-status-sub" id="updateStatusText">Ứng dụng tự động tải bản mới khi đẩy code lên Git.</p>
                                     </div>
                                     <div class="settings-option-control">
@@ -1024,9 +1064,9 @@
     </div>
 
     <div class="toast" id="toast"></div>
-    <script src="supabase.js?v=73"></script>
+    <script src="supabase.js?v=74"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-    <script src="app.js?v=73"></script>
+    <script src="app.js?v=74"></script>
 </body>
 
 </html>

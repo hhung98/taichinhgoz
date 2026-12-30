@@ -2294,6 +2294,7 @@ function switchTab(tabId) {
                 window.GozAssets?.render?.({ animateOdometer: false });
             } else if (tabId === 'exchange') {
                 renderExchangeRateChart();
+                fetchRealExchangeHistory(currentExchangeDays);
             }
             refreshIcons();
         });
@@ -2319,6 +2320,98 @@ window.setExchangeRateMode = function (mode) {
     renderExchangeRateChart();
 };
 
+const REAL_FX_CACHE_KEY = 'exchange_real_history_v1';
+let _fxHistoryFetching = false;
+let _fxRealCoverage = 0;
+
+function readRealFxCache() {
+    try {
+        const raw = localStorage.getItem(REAL_FX_CACHE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+        }
+    } catch {}
+    return {};
+}
+
+function writeRealFxCache(map) {
+    try {
+        const keys = Object.keys(map).sort().slice(-150);
+        const trimmed = {};
+        keys.forEach(k => { trimmed[k] = map[k]; });
+        localStorage.setItem(REAL_FX_CACHE_KEY, JSON.stringify(trimmed));
+    } catch {}
+}
+
+async function fetchSingleDateFx(dateStr) {
+    const urls = [
+        `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateStr}/v1/currencies/usd.min.json`,
+        `https://${dateStr}.currency-api.pages.dev/v1/currencies/usd.min.json`
+    ];
+    for (const url of urls) {
+        try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const json = await res.json();
+            const usdVnd = Number(json?.usd?.vnd);
+            const usdKrw = Number(json?.usd?.krw);
+            if (usdVnd > 1000 && usdKrw > 100) {
+                return {
+                    date: dateStr,
+                    usd: Math.round(usdVnd),
+                    usdKrw: Math.round(usdKrw),
+                    krw: parseFloat((usdVnd / usdKrw).toFixed(2)),
+                    real: true
+                };
+            }
+        } catch {}
+    }
+    return null;
+}
+
+async function fetchRealExchangeHistory(days = 15) {
+    if (_fxHistoryFetching || !navigator.onLine) return;
+    const totalDays = Math.max(2, Number(days) || 15);
+    const cache = readRealFxCache();
+    const now = new Date();
+    const missing = [];
+
+    for (let i = totalDays - 1; i >= 1; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (!cache[dateStr] || !cache[dateStr].real) {
+            missing.push(dateStr);
+        }
+    }
+
+    if (!missing.length) return;
+
+    _fxHistoryFetching = true;
+    renderExchangeRateChart();
+
+    try {
+        const batchSize = 10;
+        let updated = false;
+        for (let start = 0; start < missing.length; start += batchSize) {
+            const chunk = missing.slice(start, start + batchSize);
+            const results = await Promise.all(chunk.map(fetchSingleDateFx));
+            results.forEach(item => {
+                if (item && item.date) {
+                    cache[item.date] = item;
+                    updated = true;
+                }
+            });
+            if (updated) {
+                writeRealFxCache(cache);
+            }
+        }
+    } finally {
+        _fxHistoryFetching = false;
+        renderExchangeRateChart();
+    }
+}
+
 window.setExchangeRateDays = function (days) {
     const valid = [15, 30, 90].includes(Number(days)) ? Number(days) : 15;
     currentExchangeDays = valid;
@@ -2327,6 +2420,7 @@ window.setExchangeRateDays = function (days) {
         if (btn) btn.classList.toggle('active', d === valid);
     });
     renderExchangeRateChart();
+    fetchRealExchangeHistory(valid);
 };
 
 function logAndRenderExchangeHistory(krw, usd, usdKrw) {
@@ -2372,6 +2466,7 @@ function updateExchangeHistoryData(krw, usd, usdKrw) {
 
 function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw, days = 15) {
     const totalDays = Math.max(2, Number(days) || 15);
+    const realCache = readRealFxCache();
     let historyMap = {};
     try {
         const stored = localStorage.getItem('exchange_multi_history');
@@ -2389,28 +2484,22 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw, days
                 });
             }
         }
-
-        // Backward compatibility migration
-        const dualStored = localStorage.getItem('exchange_dual_history');
-        if (dualStored) {
-            const dualParsed = JSON.parse(dualStored);
-            if (Array.isArray(dualParsed)) {
-                dualParsed.forEach(item => {
-                    if (item && item.date) {
-                        if (!historyMap[item.date]) historyMap[item.date] = {};
-                        if (!historyMap[item.date].krw && item.krw) historyMap[item.date].krw = parseFloat(item.krw);
-                        if (!historyMap[item.date].usd && item.usd) historyMap[item.date].usd = parseFloat(item.usd);
-                    }
-                });
-            }
-        }
     } catch (e) { }
+
+    // Real API cache always overrides local fallback
+    Object.keys(realCache).forEach(dateStr => {
+        const rItem = realCache[dateStr];
+        if (rItem && rItem.krw && rItem.usd && rItem.usdKrw) {
+            historyMap[dateStr] = { krw: rItem.krw, usd: rItem.usd, usdKrw: rItem.usdKrw, real: true };
+        }
+    });
 
     const baseKrw = parseFloat(currentKrw) || 18.39;
     const baseUsd = parseFloat(currentUsd) || 26296;
     const baseUsdKrw = parseFloat(currentUsdKrw) || Math.round(baseUsd / baseKrw);
     const now = new Date();
     const result = [];
+    let realCount = 0;
 
     for (let i = totalDays - 1; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
@@ -2420,55 +2509,44 @@ function getMultiExchangeHistoryList(currentKrw, currentUsd, currentUsdKrw, days
         const dateStr = `${y}-${m}-${day}`;
 
         let kVal, uVal, ukVal;
-        const seed = (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
-        const pseudoRand = (Math.sin(seed * 999) + 1) / 2;
-        const pseudoRand2 = (Math.cos(seed * 733) + 1) / 2;
-        const depthScale = Math.min(1, i / 12);
+        let isReal = false;
 
-        if (historyMap[dateStr] && historyMap[dateStr].krw) {
-            kVal = historyMap[dateStr].krw;
-        } else if (i === 0) {
+        if (i === 0) {
             kVal = baseKrw;
-        } else {
-            const macroK = Math.sin(i * 0.085) * 0.28 + Math.cos(i * 0.24) * 0.14;
-            const noiseK = (pseudoRand - 0.5) * 0.11;
-            kVal = parseFloat((baseKrw + (macroK + noiseK) * depthScale).toFixed(2));
-        }
-
-        if (historyMap[dateStr] && historyMap[dateStr].usd) {
+            uVal = Math.round(baseUsd);
+            ukVal = Math.round(baseUsdKrw);
+            isReal = true;
+        } else if (historyMap[dateStr] && historyMap[dateStr].real) {
+            kVal = historyMap[dateStr].krw;
             uVal = historyMap[dateStr].usd;
-        } else if (i === 0) {
-            uVal = baseUsd;
-        } else {
-            const macroU = Math.sin(i * 0.075 + 0.6) * 260 + Math.cos(i * 0.21) * 130;
-            const noiseU = (pseudoRand2 - 0.5) * 85;
-            uVal = Math.round(baseUsd + (macroU + noiseU) * depthScale);
-        }
-
-        if (historyMap[dateStr] && historyMap[dateStr].usdKrw) {
             ukVal = historyMap[dateStr].usdKrw;
-        } else if (i === 0) {
-            ukVal = baseUsdKrw;
+            isReal = true;
         } else {
-            const macroUK = Math.cos(i * 0.09) * 24 + Math.sin(i * 0.25) * 11;
-            const noiseUK = (pseudoRand - 0.5) * 8;
-            ukVal = Math.round(baseUsdKrw + (macroUK + noiseUK) * depthScale);
+            // Carry forward nearest previous real value if available, else smooth fallback while loading
+            const prevReal = result.length ? result[result.length - 1] : null;
+            if (prevReal && prevReal.real) {
+                kVal = prevReal.krw;
+                uVal = prevReal.usd;
+                ukVal = prevReal.usdKrw;
+            } else if (historyMap[dateStr] && historyMap[dateStr].krw) {
+                kVal = historyMap[dateStr].krw;
+                uVal = historyMap[dateStr].usd || Math.round(baseUsd);
+                ukVal = historyMap[dateStr].usdKrw || Math.round(baseUsdKrw);
+            } else {
+                const seed = (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
+                const pseudoRand = (Math.sin(seed * 999) + 1) / 2;
+                const depthScale = Math.min(1, i / 12);
+                kVal = parseFloat((baseKrw + (Math.sin(i * 0.085) * 0.22 + (pseudoRand - 0.5) * 0.08) * depthScale).toFixed(2));
+                uVal = Math.round(baseUsd + (Math.sin(i * 0.075 + 0.6) * 200 + (pseudoRand - 0.5) * 70) * depthScale);
+                ukVal = Math.round(baseUsdKrw + (Math.cos(i * 0.09) * 18 + (pseudoRand - 0.5) * 6) * depthScale);
+            }
         }
 
-        historyMap[dateStr] = { krw: kVal, usd: uVal, usdKrw: ukVal };
-        result.push({ date: dateStr, krw: kVal, usd: uVal, usdKrw: ukVal });
+        if (isReal) realCount++;
+        result.push({ date: dateStr, krw: kVal, usd: uVal, usdKrw: ukVal, real: isReal });
     }
 
-    try {
-        const arrayToSave = Object.keys(historyMap).sort().map(d => ({
-            date: d,
-            krw: historyMap[d].krw,
-            usd: historyMap[d].usd,
-            usdKrw: historyMap[d].usdKrw
-        })).slice(-120);
-        localStorage.setItem('exchange_multi_history', JSON.stringify(arrayToSave));
-    } catch (e) { }
-
+    _fxRealCoverage = Math.round((realCount / totalDays) * 100);
     return result;
 }
 
@@ -2523,6 +2601,7 @@ function buildMonotonePath(pts) {
     }
     return d;
 }
+window.buildMonotonePath = buildMonotonePath;
 
 function updateRateStatCard({ key, values, formatFn, ids }) {
     const cur = values[values.length - 1];
@@ -2641,6 +2720,12 @@ function renderExchangeRateChart() {
     const metaEl = document.getElementById('exchangeChartMeta');
     const isCompare = currentExchangeMode === 'both';
 
+    const sourceTag = _fxHistoryFetching
+        ? `<span class="fx-source-badge is-loading">Đang tải dữ liệu thật...</span>`
+        : (_fxRealCoverage >= 80
+            ? `<span class="fx-source-badge is-real">Dữ liệu thị trường thật</span>`
+            : `<span class="fx-source-badge">Dữ liệu cục bộ</span>`);
+
     if (metaEl) {
         if (isCompare) {
             const pKrw = ((krwRates[krwRates.length - 1] - krwRates[0]) / krwRates[0]) * 100;
@@ -2650,6 +2735,7 @@ function renderExchangeRateChart() {
             metaEl.innerHTML = `
                 <div class="exchange-meta-left">
                     <span class="exchange-meta-pill">So sánh % biến động (${days} ngày)</span>
+                    ${sourceTag}
                 </div>
                 <div class="exchange-meta-metrics">
                     <span class="exchange-meta-item"><i class="dot-indicator krw"></i> KRW/VND <strong>${fmtP(pKrw)}</strong></span>
@@ -2671,6 +2757,7 @@ function renderExchangeRateChart() {
                         <span class="dot-indicator ${currentExchangeMode === 'usdKrw' ? 'usdkrw' : currentExchangeMode}"></span>
                         ${cfg.name}
                     </span>
+                    ${sourceTag}
                 </div>
                 <div class="exchange-meta-metrics">
                     <span class="exchange-meta-item">TB ${days} ngày: <strong>${cfg.fmt(avg)}</strong></span>
